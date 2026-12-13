@@ -824,16 +824,10 @@ select {
 }
 
 .brand-mark {
-  display: grid;
+  display: block;
   width: 2.5rem;
   height: 2.5rem;
-  place-items: center;
-  border-radius: 0.7rem 0.7rem 0.7rem 0.2rem;
-  background: #205d58;
-  color: #fff;
-  font-size: 1.1rem;
-  font-weight: 700;
-  letter-spacing: -0.06em;
+  flex-shrink: 0;
 }
 
 .panel {

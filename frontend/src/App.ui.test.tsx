@@ -64,6 +64,15 @@ function responseWithSecondCitation(): FinRAGResponse {
 }
 
 describe("UI del chat y del Inspector de Evidencia (T5.6)", () => {
+  it("la cabecera muestra el logo oficial de FinRAG y no la inicial provisional", () => {
+    render(<App fetchImpl={vi.fn<typeof fetch>(() => new Promise<Response>(() => {}))} />)
+    const banner = screen.getByRole("banner")
+    const logo = banner.querySelector('img[src="/finrag-icon.svg"]')
+    expect(logo).toBeTruthy()
+    expect(logo?.getAttribute("alt")).toBe("")
+    expect(banner.querySelector(".brand-mark")?.textContent?.trim() ?? "").toBe("")
+  })
+
   it("CA1: presenta claims, chips y la primera cita literal con su fuente oficial", async () => {
     const fetchImpl = fetchFor(answered)
     await submitQuery(fetchImpl)

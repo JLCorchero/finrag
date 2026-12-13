@@ -152,9 +152,13 @@ export default function App({ fetchImpl }: AppProps) {
       <header className="border-b border-[#d5dfdc] bg-white" role="banner">
         <div className="mx-auto flex max-w-[90rem] items-center justify-between gap-5 px-5 py-4 sm:px-8">
           <div className="flex items-center gap-3">
-            <div aria-hidden="true" className="brand-mark">
-              F
-            </div>
+            <img
+              alt=""
+              className="brand-mark"
+              height={40}
+              src="/finrag-icon.svg"
+              width={40}
+            />
             <div>
               <h1 className="text-lg font-semibold tracking-[-0.035em]">FinRAG</h1>
               <p className="text-sm text-[#526561]">Asistente de cumplimiento normativo</p>
