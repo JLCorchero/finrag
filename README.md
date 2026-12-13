@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/assets/finrag-lockup.svg" alt="FinRAG" width="300"></p>
+
 # FinRAG — asistente de cumplimiento normativo con citas verificables
 
 [![Check](https://github.com/JLCorchero/JLFinRAG/actions/workflows/check.yml/badge.svg)](https://github.com/JLCorchero/JLFinRAG/actions/workflows/check.yml)
