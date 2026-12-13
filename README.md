@@ -2,7 +2,7 @@
 
 # FinRAG — asistente de cumplimiento normativo con citas verificables
 
-[![Check](https://github.com/JLCorchero/JLFinRAG/actions/workflows/check.yml/badge.svg)](https://github.com/JLCorchero/JLFinRAG/actions/workflows/check.yml)
+[![Check](https://github.com/JLCorchero/finrag/actions/workflows/check.yml/badge.svg)](https://github.com/JLCorchero/finrag/actions/workflows/check.yml)
 
 RAG sobre normativa bancaria europea y española que **solo responde cuando puede citar el artículo exacto** y que
 **dice "No lo sé"** cuando el corpus no lo respalda. Cada afirmación lleva su cita (`[DORA · Art. 19.4]`), un
