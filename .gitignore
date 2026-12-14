@@ -50,3 +50,8 @@ docker/models/onnx/*
 
 # Estado operativo interno de sesiones de agentes (archivado fuera del repo público)
 MEMORY.md
+
+# Configuración local de agentes y skills (no se publica)
+.agents/
+.claude/
+skills-lock.json
