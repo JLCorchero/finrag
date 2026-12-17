@@ -1,6 +1,6 @@
 <p align="center"><img src="docs/assets/finrag-lockup.svg" alt="FinRAG" width="300"></p>
 
-# FinRAG — asistente de cumplimiento normativo con citas verificables
+# FinRAG: asistente de cumplimiento normativo con citas verificables
 
 [![Check](https://github.com/JLCorchero/finrag/actions/workflows/check.yml/badge.svg)](https://github.com/JLCorchero/finrag/actions/workflows/check.yml)
 
@@ -10,15 +10,15 @@ verificador determinista comprueba que la cita existe en lo recuperado y la UI m
 la traza de recuperación.
 
 **Demo:** [huggingface.co/spaces/JLCorchero/finrag](https://huggingface.co/spaces/JLCorchero/finrag) (ejemplos
-verificados instantáneos + consultas libres en vivo, ~22 s en 2 vCPU) · Ejecución local completa a 0 € con
-`docker compose` ([más abajo](#ejecución-local-0-)).
+verificados instantáneos + consultas libres en vivo, ~22 s en 2 vCPU) · **Ejecución local:** completa a 0 € con
+`docker compose` ([más abajo](#ejecución-local)).
 
-![FinRAG — Chat normativo e Inspector de Evidencia](docs/assets/finrag-demo.png)
+![FinRAG: Chat normativo e Inspector de Evidencia](docs/assets/finrag-demo.png)
 
 ## El problema
 
 En banca regulada, una respuesta sin fuente o inventada es peor que ninguna. Un LLM genérico mezcla normas, cita
-artículos que no existen y contesta con seguridad a preguntas fuera de su alcance. FinRAG ataca las tres cosas:
+artículos que no existen y contesta con seguridad a preguntas fuera de su alcance. FinRAG resuelve los tres puntos:
 recuperación precisa por artículo, citas comprobadas mecánicamente y abstención en dos capas.
 
 **Corpus (10 documentos oficiales, HTML/XML de EUR-Lex y BOE):** Reglamento de IA (UE) 2024/1689, DORA (UE) 2022/2554,
@@ -71,8 +71,8 @@ prompt injection). Ningún hiperparámetro se eligió mirando `test`. Tabla comp
 
 | Configuración | Recall@5 | MRR | NDCG@5 | Abstention F1 |
 |---|:---:|:---:|:---:|:---:|
-| Dense solo | 0,838 | 0,818 | 0,792 | — (no se abstiene) |
-| Híbrido dense + sparse RRF | 0,875 | 0,825 | 0,798 | — (no se abstiene) |
+| Dense solo | 0,838 | 0,818 | 0,792 | N/A (no se abstiene) |
+| Híbrido dense + sparse RRF | 0,875 | 0,825 | 0,798 | N/A (no se abstiene) |
 | Híbrido + MiniLM (perfil rápido) | 0,875 | 0,817 | 0,796 | 0,757 |
 | **Híbrido + bge-reranker ONNX INT8 (servida)** | **0,925** | **0,963** | **0,902** | **0,769** |
 
@@ -85,9 +85,9 @@ prompt injection). Ningún hiperparámetro se eligió mirando `test`. Tabla comp
 | Híbrido + MiniLM | 0,827 | 0,663 | 0,955 | 0,762 |
 | **Híbrido + bge ONNX INT8 (servida)** | **0,847** | **0,825** | **0,907** | **0,865** |
 
-Lectura honesta: el reranker bge es lo que más mejora la recuperación (+5 pp de Recall@5 y +14 pp de MRR sobre el
-híbrido) y es el único que mantiene el Citation Recall. Con unos 20 casos de abstención, 1 caso mueve ~3 pp de
-Abstention F1, así que las diferencias pequeñas entre filas no son significativas.
+El reranker bge es lo que más mejora la recuperación (+5 pp de Recall@5 y +14 pp de MRR sobre el híbrido) y es el único
+que mantiene el Citation Recall. Con unos 20 casos de abstención, 1 caso mueve ~3 pp de Abstention F1, así que las
+diferencias pequeñas entre filas no son significativas.
 
 **Latencia de la demo** (HF Space `cpu-basic`, 2 vCPU, 56 consultas de `test` en serie; 2 de ellas salieron de la
 caché del LLM porque se habían lanzado antes como prueba;
@@ -105,20 +105,7 @@ caché del LLM porque se habían lanzado antes como prueba;
 | [ADR-005](docs/adr/ADR-005-api-observabilidad-y-frontend-fase-5.md) | API FastAPI, contrato OpenAPI congelado, OpenTelemetry y frontend React |
 | [ADR-006](docs/adr/ADR-006-despliegue-demo-y-ci.md) | Demo en HF Spaces con tope de gasto, límite por IP, CI y ejecución local a 0 € |
 
-## Ingeniería
-
-- **SDD + TDD:** cada ticket parte de criterios de aceptación; primero se commitean los tests en rojo y después la
-  implementación (dos commits por ticket, verificables con `git log`).
-- **`make check`:** `ruff`, `pytest` (> 790 tests de backend), deriva de tipos OpenAPI, `tsc --noEmit`, Vitest (70 tests)
-  y `npm run build`. Se ejecuta en GitHub Actions en cada push y PR, junto con el build de la imagen.
-- **Reproducibilidad:** recuperación determinista (desempate fijo en RRF, hilos fijos), τ congelado en
-  [`eval/config/tau.json`](eval/config/tau.json), informes de evaluación con `git_sha` y `dataset_version`, y un test
-  que comprueba que la configuración servida coincide con la fila publicada.
-- **Seguridad de la demo:** 4 consultas/min por IP y 150/día en total (429 con `Retry-After`), sin IPs ni consultas en
-  los logs, sin `dangerouslySetInnerHTML`, enlaces externos solo `http(s)` y escaneo de secretos con gitleaks sobre
-  todo el historial.
-
-## Coste real
+## Coste y despliegue
 
 | Concepto | Coste |
 |---|---|
@@ -128,9 +115,16 @@ caché del LLM porque se habían lanzado antes como prueba;
 | LLM de la demo: Groq (capa gratuita) | 0 € |
 | Evaluación: juez RAGAS Claude Haiku 5.5 (puntual, solo evaluación) | < 1 $ |
 
-## Ejecución local (0 €)
+El despliegue completo de la demo está documentado en [`docs/DESPLIEGUE.md`](docs/DESPLIEGUE.md).
 
-Requisitos: Docker, [`uv`](https://docs.astral.sh/uv/), Node 26 y una clave gratuita de Groq.
+- **Seguridad y límites de la demo:** 4 consultas/min por IP y 150/día en total (429 con `Retry-After`), sin IPs ni
+  consultas en los logs, sin `dangerouslySetInnerHTML`, enlaces externos solo `http(s)` y escaneo de secretos con
+  gitleaks sobre todo el historial.
+
+## Ejecución local
+
+Ejecución local completa a 0 €. Requisitos: Docker, [`uv`](https://docs.astral.sh/uv/), Node 26 y una clave gratuita de
+Groq.
 
 ```bash
 cp .env.example .env            # añade GROQ_API_KEY; deja QDRANT_URL comentada para usar el Qdrant local
@@ -145,9 +139,19 @@ make app-build app-up           # API + UI en http://localhost:8000
 ```
 
 Evaluación y ablation: `make eval ARGS="--split test --mode hybrid_rerank --tau-file eval/config/tau.json"` y
-`make ablation`. El despliegue de la demo está en [`docs/DESPLIEGUE.md`](docs/DESPLIEGUE.md).
+`make ablation`.
 
-## Limitaciones conocidas
+**Calidad y reproducibilidad:**
+
+- **SDD + TDD:** cada ticket parte de criterios de aceptación; primero se commitean los tests en rojo y después la
+  implementación (dos commits por ticket, verificables con `git log`).
+- **`make check`:** `ruff`, `pytest` (> 790 tests de backend), deriva de tipos OpenAPI, `tsc --noEmit`, Vitest (70 tests)
+  y `npm run build`. Se ejecuta en GitHub Actions en cada push y PR, junto con el build de la imagen.
+- **Reproducibilidad:** recuperación determinista (desempate fijo en RRF, hilos fijos), τ congelado en
+  [`eval/config/tau.json`](eval/config/tau.json), informes de evaluación con `git_sha` y `dataset_version`, y un test
+  que comprueba que la configuración servida coincide con la fila publicada.
+
+## Limitaciones
 
 - **Latencia de ~22 s en CPU:** el reranker cross-encoder domina el tiempo. Es aceptable para una demo de consulta
   normativa, no para un chat interactivo; con GPU o un reranker más pequeño baja mucho, pero MiniLM perdía 16 pp de
