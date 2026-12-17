@@ -13,7 +13,7 @@ RAG sobre normativa bancaria europea y española que **solo responde cuando pued
 
 ## El problema
 
-En banca regulada, una respuesta sin fuente o inventada es peor que ninguna. Un LLM genérico mezcla normas, cita artículos que no existen y contesta con seguridad a preguntas fuera de su alcance. FinRAG resuelve los tres puntos: recuperación precisa por artículo, citas comprobadas mecánicamente y abstención en dos capas.
+En banca regulada, una respuesta sin fuente o inventada es peor que ninguna. Un LLM genérico mezcla normas, cita artículos que no existen y contesta con seguridad a preguntas fuera de su alcance. FinRAG aborda estos tres fallos con recuperación por artículo, comprobación mecánica de citas y abstención en dos capas.
 
 **Corpus (10 documentos oficiales, HTML/XML de EUR-Lex y BOE):** Reglamento de IA (UE) 2024/1689, DORA (UE) 2022/2554, MiCA (UE) 2023/1114, los RTS de DORA sobre riesgo TIC, incidentes y contratos TIC, el RTS de MiCA sobre autorización de CASP y las Circulares 2/2016, 5/2012 y 1/2026 del Banco de España. Catálogo en [`docs/corpus/catalog.yaml`](docs/corpus/catalog.yaml).
 
@@ -36,7 +36,7 @@ flowchart LR
 - **Recuperación:** `BAAI/bge-m3` (dense + sparse) en Qdrant con fusión RRF nativa y filtros por norma; reranker cross-encoder local `BAAI/bge-reranker-v2-m3` exportado a ONNX INT8 ([ADR-004](docs/adr/ADR-004-reranker-backend-y-latencia.md)).
 - **Abstención en dos capas ([ADR-003](docs/adr/ADR-003-citas-abstencion-y-evaluacion.md)):**
   - Capa 1, antes del LLM: si la mejor puntuación del reranker no supera τ (calibrado con validación cruzada solo en el split de calibración), responde "No lo sé" sin gastar una llamada.
-  - Capa 2, después: el LLM devuelve solo `claims[{text, citation_ids}]`, sin texto libre. Si alguna cita no está en lo recuperado o algún claim queda sin respaldo, la respuesta se degrada a abstención. El campo `answer` se construye de forma determinista a partir de los claims verificados.
+  - Capa 2, después: el LLM devuelve solo `claims[{text, citation_ids}]`, sin texto libre. Si alguna cita no está en lo recuperado o algún claim queda sin respaldo, la respuesta se sustituye por una abstención. El campo `answer` se construye de forma determinista a partir de los claims verificados.
 - **Generación:** cadena de proveedores intercambiable (Groq `openai/gpt-oss-20b` en la demo, con Gemini y OpenRouter como alternativas), `temperature=0` y salidas estructuradas.
 - **API y UI:** FastAPI + Pydantic v2 con contrato OpenAPI congelado y tipos del frontend generados a partir de él. React + Vite + TypeScript + Tailwind + shadcn/ui en pantalla dividida: chat con citas clicables a la izquierda e **Inspector de Evidencia** a la derecha (texto literal, enlace a EUR-Lex/BOE y puntuaciones dense/sparse/RRF/reranker frente a τ), más una pestaña con el ablation study servida por el backend.
 - **Observabilidad:** spans de OpenTelemetry por etapa (`stage.retrieval`, `stage.rerank`, `stage.gate`, `stage.llm`, `stage.verifier`) visibles en Arize Phoenix local.
@@ -82,10 +82,10 @@ Split `test` del dataset dorado (56 casos de 80: lookup exacto, cruce multi-norm
 | Concepto | Coste |
 |---|---|
 | Ejecución local completa | 0 € |
-| Demo: HF PRO (Space Docker `cpu-basic`) | 9 $/mes |
-| Qdrant Cloud Free (1 GB) | 0 € |
-| LLM de la demo: Groq (capa gratuita) | 0 € |
-| Evaluación: juez RAGAS Claude Haiku 5.5 (puntual, solo evaluación) | < 1 $ |
+| Demo: Space Docker en Hugging Face (`cpu-basic`) | 0 €/mes |
+| Qdrant Cloud Free (1 GB) | 0 €/mes |
+| LLM de la demo: Groq (capa gratuita) | 0 €/mes |
+| Evaluación: juez RAGAS Claude Haiku 5.5 (gasto puntual) | < 1 $ |
 
 La demo corre en un Space Docker de Hugging Face con límites de 4 consultas/min por IP y 150/día en total (429 con `Retry-After`), sin IPs ni consultas en los logs, sin `dangerouslySetInnerHTML`, enlaces externos restringidos a `http(s)` y escaneo de secretos con `gitleaks` sobre todo el historial. Guía completa en [`docs/DESPLIEGUE.md`](docs/DESPLIEGUE.md).
 
