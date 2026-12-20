@@ -785,3 +785,32 @@ def test_informe_con_generador_gemini_registra_proveedor_y_modelo(tmp_path: Path
     assert result.report.generator_provider == "gemini"
     assert result.report.llm_model == settings.llm_primary
     assert result.report.llm_model != settings.groq_model
+
+
+def test_t74_ca8_parser_eval_run_acepta_openrouter_y_rechaza_inventado() -> None:
+    """CA8: ``eval.run`` acepta ``--reranker-backend openrouter`` y rechaza otros."""
+    parser = build_parser()
+    base = ["--split", "test", "--mode", "hybrid_rerank"]
+    assert parser.parse_args([*base, "--reranker-backend", "openrouter"]).reranker_backend == (
+        "openrouter"
+    )
+    with pytest.raises(SystemExit):
+        parser.parse_args([*base, "--reranker-backend", "inventado"])
+
+
+def test_t74_ca8_main_propaga_reranker_backend_openrouter(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """CA8: ``main`` propaga ``--reranker-backend openrouter`` a ``EvalRunConfig``."""
+    captured: list[EvalRunConfig] = []
+
+    def _fake_run(config: EvalRunConfig) -> SimpleNamespace:
+        captured.append(config)
+        return SimpleNamespace(markdown_table="", json_path=None, markdown_path=None)
+
+    monkeypatch.setattr("eval.run.run_evaluation", _fake_run)
+    assert (
+        main(["--split", "test", "--mode", "hybrid_rerank", "--reranker-backend", "openrouter"])
+        == 0
+    )
+    assert captured[0].reranker_backend == "openrouter"

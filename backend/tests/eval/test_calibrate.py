@@ -11,6 +11,7 @@ from eval.calibrate import (
     INSTABILITY_THRESHOLD_LOGIT,
     TauProposal,
     binary_calibration_labels,
+    build_arg_parser,
     build_reranker_slug,
     build_tau_proposal,
     candidate_tau_logits,
@@ -29,6 +30,9 @@ from eval.calibrate import (
     sweep_best_tau_logit,
     validate_calibration_cases,
     write_tau_proposal,
+)
+from eval.calibrate import (
+    main as calibrate_main,
 )
 from eval.config import GateSignal
 
@@ -452,3 +456,33 @@ def test_ca8_incluye_recall_por_k(tmp_path: Path) -> None:
     md = md_path.read_text(encoding="utf-8")
     assert "Recall@5" in md
     assert "k=10" in md and "k=15" in md and "k=20" in md
+
+
+def test_t74_ca8_parser_eval_calibrate_acepta_openrouter_y_rechaza_inventado() -> None:
+    """CA8: ``eval.calibrate`` acepta ``--reranker-backend openrouter`` y rechaza otros."""
+    parser = build_arg_parser()
+    assert parser.parse_args(["--reranker-backend", "openrouter"]).reranker_backend == "openrouter"
+    with pytest.raises(SystemExit):
+        parser.parse_args(["--reranker-backend", "inventado"])
+
+
+def test_t74_ca8_main_propaga_reranker_backend_openrouter(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """CA8: ``eval.calibrate.main`` propaga ``reranker_backend='openrouter'``."""
+    captured: dict[str, object] = {}
+
+    def _fake_calibrate(**kwargs: object) -> object:
+        captured.update(kwargs)
+        return object()
+
+    monkeypatch.setattr("eval.calibrate.calibrate_from_retriever", _fake_calibrate)
+    monkeypatch.setattr("eval.calibrate.render_tau_proposal_markdown", lambda _proposal: "")
+
+    assert calibrate_main(["--reranker-backend", "openrouter"]) == 0
+    assert captured["reranker_backend"] == "openrouter"
+
+
+def test_t74_ca8_build_reranker_slug_openrouter() -> None:
+    """CA8 (guarda): ``build_reranker_slug`` construye el slug estable para ``openrouter``."""
+    assert build_reranker_slug("cohere/rerank-5-pro", "openrouter") == "rerank-5-pro_openrouter"

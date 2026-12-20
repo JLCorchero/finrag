@@ -84,3 +84,13 @@ def test_load_served_tau_coincide_con_el_default_configurado_en_el_repo() -> Non
     assert isinstance(result, float)
     assert 0.0 <= result <= 1.0
     assert result == expected
+
+
+def test_load_served_tau_acepta_openrouter_y_rechaza_backend_distinto(tmp_path: Path) -> None:
+    """Guarda CA3/CA8: ``load_served_tau`` empareja ``openrouter`` por modelo y backend."""
+    path = tmp_path / "tau.json"
+    _write_tau(path, [_entry(model="cohere/rerank-5-pro", backend="openrouter", tau=0.42)])
+
+    assert _call_tau(path, "cohere/rerank-5-pro", "openrouter") == 0.42
+    with pytest.raises(ValueError, match=r"(?i)(entrada|coincidencia|reranker)"):
+        _call_tau(path, "cohere/rerank-5-pro", "onnx-int8")
