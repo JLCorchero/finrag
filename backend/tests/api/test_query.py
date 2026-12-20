@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import logging
 import threading
-import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -125,38 +124,44 @@ def test_fallo_del_motor_devuelve_503_sin_datos_de_usuario(
     assert private_query not in caplog.text
 
 
-def test_query_serializa_llamadas_concurrentes_al_motor(fake_deps: ApiDeps) -> None:
-    """Dos peticiones simultáneas nunca ejecutan el motor en paralelo."""
+def test_endpoint_query_no_serializa_el_motor(fake_deps: ApiDeps) -> None:
+    """CA2: el endpoint /api/query no bloquea la segunda petición mientras la primera espera."""
+    first_entered = threading.Event()
+    release_first = threading.Event()
+    second_entered = threading.Event()
 
-    class MeasuringEngine:
-        def __init__(self) -> None:
-            self.guard = threading.Lock()
-            self.active = 0
-            self.max_active = 0
-
+    class BlockingEngine:
         def answer(self, request: QueryRequest) -> FinRAGResponse:
-            with self.guard:
-                self.active += 1
-                self.max_active = max(self.max_active, self.active)
-            time.sleep(0.1)
-            with self.guard:
-                self.active -= 1
+            if request.query == "consulta bloqueada":
+                first_entered.set()
+                release_first.wait(timeout=2.0)
+            else:
+                second_entered.set()
             return _response_for(request.query)
 
-    engine = MeasuringEngine()
-    deps = ApiDeps(fake_deps.health, fake_deps.manifest_path, fake_deps.reports_dir, engine)
+    deps = ApiDeps(
+        fake_deps.health,
+        fake_deps.manifest_path,
+        fake_deps.reports_dir,
+        BlockingEngine(),
+    )
     with TestClient(create_app(deps)) as client, ThreadPoolExecutor(max_workers=2) as pool:
-        responses = list(
-            pool.map(
-                lambda number: client.post(
-                    "/api/query", json={"query": f"consulta concurrente {number}"}
-                ),
-                range(2),
-            )
+        first_future = pool.submit(client.post, "/api/query", json={"query": "consulta bloqueada"})
+        assert first_entered.wait(timeout=1.0), "La consulta 1 no entró al motor"
+        second_future = pool.submit(
+            client.post, "/api/query", json={"query": "consulta concurrente"}
         )
+        try:
+            assert second_entered.wait(timeout=0.5), (
+                "La consulta 2 quedó bloqueada mientras la 1 esperaba en el motor"
+            )
+        finally:
+            release_first.set()
 
-    assert [response.status_code for response in responses] == [200, 200]
-    assert engine.max_active == 1
+        first_response = first_future.result(timeout=2.0)
+        second_response = second_future.result(timeout=2.0)
+
+    assert [first_response.status_code, second_response.status_code] == [200, 200]
 
 
 def test_lifespan_usa_factoría_y_cierra_dependencias(monkeypatch, fake_deps: ApiDeps) -> None:
