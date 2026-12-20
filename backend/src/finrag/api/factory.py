@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import logging
 import threading
 from collections.abc import Callable
@@ -21,6 +22,7 @@ from finrag.generation.engine import FinRAGEngine
 from finrag.generation.providers import build_provider_chain
 from finrag.retrieval.config import RetrievalSettings, configure_torch_determinism
 from finrag.retrieval.embedder import BgeM3Embedder
+from finrag.retrieval.openrouter_reranker import OpenRouterReranker
 from finrag.retrieval.pipeline import Retriever
 from finrag.retrieval.reranker import Reranker, build_reranker
 from finrag.retrieval.search import HybridSearcher
@@ -59,6 +61,16 @@ def build_production_deps(
         timeout=retrieval_settings.qdrant_timeout_s,
     )
 
+    raw_reranker: Reranker | None = None
+
+    def _close_deps() -> None:
+        # Cierra el cliente HTTP remoto (si existe) y después Qdrant.
+        try:
+            if isinstance(raw_reranker, OpenRouterReranker):
+                raw_reranker.close()
+        finally:
+            client.close()
+
     try:
         configure_torch_determinism(retrieval_settings.torch_threads)
         inference_lock = threading.Lock()
@@ -70,7 +82,11 @@ def build_production_deps(
         )
         raw_reranker = build_reranker(retrieval_settings)
         embedder = SerializedEmbedder(raw_embedder, inference_lock)
-        reranker = SerializedReranker(raw_reranker, inference_lock)
+        reranker: Reranker = (
+            raw_reranker
+            if isinstance(raw_reranker, OpenRouterReranker)
+            else SerializedReranker(raw_reranker, inference_lock)
+        )
         if retrieval_settings.preload_models:
             _preload_local_models(raw_embedder, raw_reranker)
         searcher = HybridSearcher(client, embedder, retrieval_settings)
@@ -104,7 +120,8 @@ def build_production_deps(
             trusted_proxies=rate_limit_settings.rate_limit_trusted_proxies,
         )
     except Exception:
-        client.close()
+        with contextlib.suppress(Exception):
+            _close_deps()
         raise
 
-    return deps, client.close
+    return deps, _close_deps

@@ -647,7 +647,7 @@ def calibrate_from_retriever(
     manifest_path: Path = DEFAULT_MANIFEST_PATH,
     out_dir: Path = DEFAULT_REPORTS_DIR,
     reranker_model: str | None = None,
-    reranker_backend: Literal["flag", "transformers", "onnx-int8"] | None = None,
+    reranker_backend: Literal["flag", "transformers", "onnx-int8", "openrouter"] | None = None,
     collection: str | None = None,
     candidate_ks: Sequence[int] = DEFAULT_CANDIDATE_TOP_KS,
     n_splits: int = DEFAULT_CV_FOLDS,
@@ -789,7 +789,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--reranker-backend",
-        choices=["flag", "transformers", "onnx-int8"],
+        choices=["flag", "transformers", "onnx-int8", "openrouter"],
         default=None,
         help="Backend del reranker (por defecto: RetrievalSettings.reranker_backend).",
     )

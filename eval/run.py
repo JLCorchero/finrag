@@ -1157,7 +1157,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--reranker-backend",
-        choices=["flag", "transformers", "onnx-int8"],
+        choices=["flag", "transformers", "onnx-int8", "openrouter"],
         default=None,
         help="Sobrescribe RERANKER_BACKEND en modo hybrid_rerank.",
     )
