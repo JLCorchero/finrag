@@ -64,6 +64,90 @@ def test_fake_embedder_pesos_dispersos_positivos() -> None:
     assert all(v > 0 for v in emb.sparse_values)
 
 
+# --- T7.1 CA3: BgeM3Embedder.load() carga el modelo una sola vez -------------------
+
+
+class _FabricaBGEM3FlagModel:
+    """Doble de ``FlagEmbedding.BGEM3FlagModel`` que cuenta instanciaciones (sin pesos)."""
+
+    def __init__(self) -> None:
+        self.instancias = 0
+
+    def __call__(self, *args: object, **kwargs: object) -> _FakeBGEM3FlagModel:
+        self.instancias += 1
+        return _FakeBGEM3FlagModel()
+
+
+class _FakeBGEM3FlagModel:
+    """Salida mínima con la forma que espera ``BgeM3Embedder._to_embedded_texts``."""
+
+    def encode(
+        self,
+        sentences: list[str],
+        batch_size: int,
+        max_length: int,
+        return_dense: bool,
+        return_sparse: bool,
+        return_colbert_vecs: bool,
+    ) -> dict[str, list]:
+        return {
+            "dense_vecs": [[1.0] + [0.0] * 1023 for _ in sentences],
+            "lexical_weights": [{"7": 0.5} for _ in sentences],
+        }
+
+
+@pytest.fixture
+def fabrica_flag(monkeypatch: pytest.MonkeyPatch) -> _FabricaBGEM3FlagModel:
+    """Sustituye el módulo ``FlagEmbedding`` por un doble que cuenta cargas."""
+    import sys
+    import types
+
+    fabrica = _FabricaBGEM3FlagModel()
+    modulo = types.ModuleType("FlagEmbedding")
+    modulo.BGEM3FlagModel = fabrica  # type: ignore[attr-defined]
+    monkeypatch.setitem(sys.modules, "FlagEmbedding", modulo)
+    return fabrica
+
+
+def test_load_dos_veces_carga_el_modelo_una_sola_vez(
+    fabrica_flag: _FabricaBGEM3FlagModel,
+) -> None:
+    """CA3: llamar dos veces a ``load()`` instancia ``BGEM3FlagModel`` una única vez."""
+    from finrag.retrieval.embedder import BgeM3Embedder
+
+    embedder = BgeM3Embedder(device="cpu")
+    embedder.load()
+    embedder.load()
+
+    assert fabrica_flag.instancias == 1
+
+
+def test_load_seguido_de_encode_query_no_recarga_el_modelo(
+    fabrica_flag: _FabricaBGEM3FlagModel,
+) -> None:
+    """CA3: ``encode_query`` tras ``load()`` reutiliza el modelo ya cargado."""
+    from finrag.retrieval.embedder import BgeM3Embedder
+
+    embedder = BgeM3Embedder(device="cpu")
+    embedder.load()
+    embedder.encode_query("riesgo operativo")
+
+    assert fabrica_flag.instancias == 1
+
+
+def test_encode_query_seguido_de_load_no_recarga_el_modelo(
+    fabrica_flag: _FabricaBGEM3FlagModel,
+) -> None:
+    """CA3: ``load()`` tras una codificación no vuelve a instanciar el modelo."""
+    from finrag.retrieval.embedder import BgeM3Embedder
+
+    embedder = BgeM3Embedder(device="cpu")
+    embedder.encode_query("riesgo operativo")
+    embedder.load()
+
+    assert fabrica_flag.instancias == 1
+
+
 def test_subset_tag_difiere_con_y_sin_considerandos() -> None:
     """El identificador del subconjunto cambia al excluir los considerandos."""
     con_considerandos = subset_tag(frozenset())
