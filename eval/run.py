@@ -1040,6 +1040,7 @@ def run_evaluation(
         tau=tau,
         embedding_model=resolved_embedding_model,
         reranker_model=resolved_reranker_model,
+        reranker_backend=resolved_reranker_backend,
         llm_model=None if config.retrieval_only else _generator_model(config, active_gen_settings),
         generator_provider=None if config.retrieval_only else config.generator_provider,
         judge_provider=report_judge_provider,

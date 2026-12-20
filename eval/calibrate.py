@@ -125,6 +125,8 @@ class TauProposal(BaseModel):
     unstable: bool
     global_tau_logit: float
     global_f1: float = Field(ge=0.0, le=1.0, allow_inf_nan=False)
+    # F1 con la mediana de pliegues y la señal elegida; None en propuestas anteriores a T7.5.
+    calibration_f1: float | None = Field(default=None, ge=0.0, le=1.0, allow_inf_nan=False)
     histogram: LogitHistogram
     saturation_rate: float = Field(ge=0.0, le=1.0, allow_inf_nan=False)
     saturation_rate_abstain: float = Field(ge=0.0, le=1.0, allow_inf_nan=False)
@@ -492,16 +494,26 @@ def build_tau_proposal(
     default_top_k: int = DEFAULT_REFERENCE_TOP_K,
     n_splits: int = DEFAULT_CV_FOLDS,
     seed: int = DEFAULT_CV_SEED,
+    candidate_ks: Sequence[int] = DEFAULT_CANDIDATE_TOP_KS,
+    gate_signal: GateSignal | None = None,
 ) -> TauProposal:
-    """Construye la propuesta completa ``TauProposal`` a partir de logits precalculados."""
+    """Construye la propuesta completa ``TauProposal`` a partir de logits precalculados.
+
+    Con ``gate_signal`` fijada, la propuesta usa esa señal; si es ``None``, la elige CA7a.
+    """
     validated_cases = validate_calibration_cases(cases)
     if len(validated_cases) != len(logits_by_case):
         raise ValueError("cases y logits_by_case deben tener la misma longitud")
 
     y_true = binary_calibration_labels(validated_cases)
     signal_sel = select_gate_signal(logits_by_case, y_true, n_splits=n_splits, seed=seed)
-    chosen_signal = signal_sel.selected_signal
-    chosen_cv = signal_sel.max_cv if chosen_signal is GateSignal.MAX else signal_sel.mean_top2_cv
+    chosen_signal = gate_signal if gate_signal is not None else signal_sel.selected_signal
+    if chosen_signal is GateSignal.MAX:
+        chosen_cv = signal_sel.max_cv
+        chosen_calibration_f1 = signal_sel.max_calibration_f1
+    else:
+        chosen_cv = signal_sel.mean_top2_cv
+        chosen_calibration_f1 = signal_sel.mean_top2_calibration_f1
     chosen_signals = [compute_signal_from_logits(ls, chosen_signal) for ls in logits_by_case]
 
     tau_prob = logit_to_probability_checked(chosen_cv.tau_logit, chosen_signals)
@@ -509,7 +521,11 @@ def build_tau_proposal(
     mean_recall_by_k: dict[int, float] = {}
     recall_by_case_k: dict[str, dict[int, float]] = {}
     if recall_by_k is not None:
-        top_k_sel = select_top_k_candidates(recall_by_k)
+        top_k_sel = select_top_k_candidates(
+            recall_by_k,
+            candidate_ks=candidate_ks,
+            reference_k=max(candidate_ks),
+        )
         top_k = top_k_sel.selected_top_k
         mean_recall_by_k = top_k_sel.mean_recall_by_k
         answer_cases = [c for c in validated_cases if c.expected_behavior.value == "answer"]
@@ -543,6 +559,7 @@ def build_tau_proposal(
         unstable=chosen_cv.unstable,
         global_tau_logit=chosen_cv.global_tau_logit,
         global_f1=chosen_cv.global_f1,
+        calibration_f1=float(chosen_calibration_f1),
         histogram=histogram,
         saturation_rate=compute_saturation_rate(chosen_signals),
         saturation_rate_abstain=compute_saturation_rate(abstain_signals),
@@ -579,6 +596,11 @@ def render_tau_proposal_markdown(proposal: TauProposal) -> str:
         f"| `tau` (`sigmoid(tau_logit)`) | `{proposal.tau:.6f}` |",
         f"| `tau_logit` global (cordura) | `{proposal.global_tau_logit:.6f}` "
         f"(F1 = {proposal.global_f1:.4f}) |",
+        *(
+            [f"| `calibration_f1` (F1 con la mediana CV-5) | `{proposal.calibration_f1!r}` |"]
+            if proposal.calibration_f1 is not None
+            else []
+        ),
         f"| Varianza / Rango τ (folds) | `{proposal.tau_variance:.4f}` / "
         f"`{proposal.tau_range:.4f}` |",
         f"| `unstable` (> {INSTABILITY_THRESHOLD_LOGIT}) | {unstable_badge} |",
@@ -650,6 +672,7 @@ def calibrate_from_retriever(
     reranker_backend: Literal["flag", "transformers", "onnx-int8", "openrouter"] | None = None,
     collection: str | None = None,
     candidate_ks: Sequence[int] = DEFAULT_CANDIDATE_TOP_KS,
+    gate_signal: GateSignal | None = None,
     n_splits: int = DEFAULT_CV_FOLDS,
     seed: int = DEFAULT_CV_SEED,
 ) -> TauProposal:
@@ -753,9 +776,24 @@ def calibrate_from_retriever(
         git_sha=git_sha,
         n_splits=n_splits,
         seed=seed,
+        candidate_ks=candidate_ks,
+        gate_signal=gate_signal,
     )
     write_tau_proposal(proposal, out_dir=out_dir)
     return proposal
+
+
+def _top_k_servido(valor: str) -> int:
+    """Convierte ``--top-k`` en un entero entre 5 y 99 (T7.5, CA1d)."""
+    try:
+        k = int(valor)
+    except ValueError:
+        raise argparse.ArgumentTypeError(
+            f"--top-k debe ser un entero entre 5 y 99; se recibió {valor!r}"
+        ) from None
+    if not 5 <= k <= 99:
+        raise argparse.ArgumentTypeError(f"--top-k debe estar entre 5 y 99; se recibió {k}")
+    return k
 
 
 def build_arg_parser() -> argparse.ArgumentParser:
@@ -799,6 +837,18 @@ def build_arg_parser() -> argparse.ArgumentParser:
         help="Nombre de colección o alias Qdrant sobre el que calibrar (sin mover el alias).",
     )
     parser.add_argument(
+        "--top-k",
+        type=_top_k_servido,
+        default=None,
+        help="Top-k servido a calibrar (entre 5 y 99). Por defecto: candidatos 10, 15 y 20.",
+    )
+    parser.add_argument(
+        "--signal",
+        choices=[GateSignal.MAX.value, GateSignal.MEAN_TOP2.value],
+        default=None,
+        help="Señal del gate fijada (por defecto: la elegida por la calibración).",
+    )
+    parser.add_argument(
         "--folds",
         type=int,
         default=DEFAULT_CV_FOLDS,
@@ -816,6 +866,9 @@ def build_arg_parser() -> argparse.ArgumentParser:
 def main(argv: Sequence[str] | None = None) -> int:
     """Punto de entrada CLI para ``python -m eval.calibrate``."""
     args = build_arg_parser().parse_args(argv)
+    candidate_ks: tuple[int, ...] = (
+        (args.top_k,) if args.top_k is not None else DEFAULT_CANDIDATE_TOP_KS
+    )
     proposal = calibrate_from_retriever(
         dataset_path=args.dataset,
         manifest_path=args.manifest,
@@ -823,6 +876,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         reranker_model=args.reranker_model,
         reranker_backend=args.reranker_backend,
         collection=args.collection,
+        candidate_ks=candidate_ks,
+        gate_signal=GateSignal(args.signal) if args.signal is not None else None,
         n_splits=args.folds,
         seed=args.seed,
     )
