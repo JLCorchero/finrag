@@ -35,6 +35,7 @@ class RetrievalSettings(BaseSettings):
     onnx_cache_dir: Path = Path("data/models/onnx")
     onnx_threads: int | None = Field(default=None, ge=1)
     torch_threads: int | None = Field(default=None, ge=1)
+    preload_models: bool = False
     onnx_per_channel: bool = False
     embed_device: Literal["auto", "cpu", "mps", "cuda"] = "auto"
     use_fp16: bool = False
@@ -57,7 +58,12 @@ class RetrievalSettings(BaseSettings):
         return value
 
     @field_validator(
-        "qdrant_api_key", "rerank_tau", "reranker_revision", "torch_threads", mode="before"
+        "qdrant_api_key",
+        "rerank_tau",
+        "reranker_revision",
+        "onnx_threads",
+        "torch_threads",
+        mode="before",
     )
     @classmethod
     def _blank_to_none(cls, value: object) -> object:

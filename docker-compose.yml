@@ -53,6 +53,8 @@ services:
       HF_HOME: /home/user/.cache/huggingface
       ONNX_CACHE_DIR: /models/onnx
       QDRANT_URL: http://qdrant:6333
+      # En local los modelos se cargan en la primera consulta; PRELOAD_MODELS=1 (entorno o .env) los precarga al arrancar.
+      PRELOAD_MODELS: ${PRELOAD_MODELS:-0}
     env_file:
       - path: .env
         required: false

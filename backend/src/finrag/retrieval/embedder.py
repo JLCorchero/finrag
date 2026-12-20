@@ -102,6 +102,10 @@ class BgeM3Embedder(Embedder):
             )
         return self._model
 
+    def load(self) -> None:
+        """Carga el modelo una sola vez; las llamadas posteriores no hacen nada."""
+        self._load()
+
     def encode_documents(self, texts: Sequence[str]) -> list[EmbeddedText]:
         """Codifica una secuencia de documentos (``max_length=1024``)."""
         if not texts:
