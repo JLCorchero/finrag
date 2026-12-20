@@ -135,7 +135,7 @@
 - **Per-channel:** sin ganancia de latencia (ahorra 0,8 GB de RAM: de 3,6 a 2,8 GB). Se reserva por si la cuantización per-tensor mostrara deriva en la frontera de abstención en la Fase 4.
 - **`jinaai/jina-reranker-v2-base-multilingual`:** licencia CC-BY-NC-4.0.
 - **`BAAI/bge-reranker-base`:** solo inglés y chino.
-- **APIs de rerank externas:** rompen el invariante de modelos locales, añaden límites de uso y dependencias de terceros.
+- **APIs de rerank externas:** rompen el invariante de modelos locales, añaden límites de uso y dependencias de terceros. Revisado para la demo pública en [ADR-007](ADR-007-reranker-remoto-demo.md).
 - **Cuantización estática, IO binding, podar pasajes por longitud:** complejidad alta o ganancia marginal en CPU; podar sesga contra los artículos largos de DORA y del Reglamento de IA.
 - **Relajar el SLO a unos 40 s con bge:** inaceptable como experiencia de demo sin medir antes si MiniLM es suficiente.
 
@@ -214,3 +214,10 @@
 - **Resultado (T6.6, 2026-12-07):** p50 21,9 s y p95 24,9 s (capa 1: p50 20,8 s; LLM Groq: p50 1,2 s), dentro del SLO
   (`eval/reports/latency_space_bge-int8_k10_20261207.json`). No se prueban variantes: se mantiene
   `bge-reranker-v2-m3` onnx-int8 con top-k 10 y `max_length` 512.
+
+## Revisión de la Fase 7 (2026-12-20): reranker remoto opcional en la demo
+- [ADR-007](ADR-007-reranker-remoto-demo.md) permite que la **demo pública** use un reranker por API si supera en `test`
+  los umbrales prerregistrados. Hasta entonces, la demo sigue con `bge-reranker-v2-m3` onnx-int8.
+- Esta decisión **no cambia en local, tests ni CI**: bge onnx-int8, con su τ y su SLO.
+- Cambia el significado de las latencias por etapa: al acotar el lock a la inferencia local, `embed_ms`, `rerank_ms` y
+  `latency_ms` incluirán la espera por CPU (ADR-007, D6).

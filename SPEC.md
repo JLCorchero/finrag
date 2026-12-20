@@ -10,7 +10,7 @@ Asistente RAG de cumplimiento normativo bancario con citas verificables y absten
 ## 2. Invariantes vigentes (resumen; la fuente es AGENTS.md §1)
 1. Producto en local a **0 €**. Excepciones: demo pública ≤ 15 €/mes con tope duro (ADR-006) y juez RAGAS offline (ADR-003).
 2. Chunking estructural por artículo con jerarquía completa en metadatos (`contracts/legal.py`).
-3. Búsqueda híbrida dense + sparse + RRF y reranker local intercambiable (ADR-001, ADR-004).
+3. Búsqueda híbrida dense + sparse + RRF y reranker intercambiable: local por defecto; remoto opcional solo en la demo (ADR-001, ADR-004, ADR-007).
 4. Abstención en doble capa: gate τ antes del LLM y verificador determinista de citas después (ADR-003).
 5. La respuesta se construye solo con claims verificados; el campo `answer` se deriva de ellos.
 6. Evaluación reproducible: dataset dorado + ablation desde manifiesto (`eval/`).
@@ -34,12 +34,14 @@ Asistente RAG de cumplimiento normativo bancario con citas verificables y absten
 
 ## 5. Configuración servida (punteros, no valores)
 - Reranker por defecto y backend: `backend/src/finrag/retrieval/config.py` + ADR-004.
+- Reranker remoto de la demo (opcional; adopción condicionada a `test`): ADR-007.
 - τ por reranker y backend: `eval/config/tau.json` (`default`).
 - Embeddings, Qdrant y colección: `backend/src/finrag/retrieval/config.py`, `.env.example`.
 - Proveedores LLM y orden de fallback: `backend/src/finrag/generation/config.py`, ADR-001.
 
 ## 6. SLO
 - Demo (HF `cpu-basic`, 2 vCPU, medido en el propio Space): p50 ≤ 25 s · p95 ≤ 35 s de extremo a extremo (ADR-004, revisiones Fases 4 y 6).
+- Demo con reranker remoto, si se adopta: objetivo de ADR-007, D7.
 - Despliegue: demo pública en vivo en un Space Docker de HF PRO (≤ 15 €/mes con tope duro) + sistema completo en
   local a 0 € con `docker compose` (ADR-006).
 - La UI muestra el progreso por etapa mientras espera (ADR-002, consecuencias).
@@ -59,6 +61,6 @@ Asistente RAG de cumplimiento normativo bancario con citas verificables y absten
 ## 9. Punteros
 - Contratos: `backend/src/finrag/contracts/`
 - Decisiones: `docs/adr/`
-- Plan de la fase en curso: `docs/phases/FASE_6_PLAN_TICKETS.md`
+- Plan de la fase en curso: `docs/phases/FASE_7_PLAN_TICKETS.md`
 - Métricas: `eval/reports/ABLATION.md` (generado desde `eval/config/ablation_manifest.yaml`)
 - Estado vivo y hallazgos abiertos: `MEMORY.md`
