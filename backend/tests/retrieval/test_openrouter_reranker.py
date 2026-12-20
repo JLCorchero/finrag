@@ -510,6 +510,12 @@ _INVALID_RESPONSES: list[tuple[str, bytes]] = [
         ).encode(),
     ),
     ("json_invalido", b"{no es json valido"),
+    (
+        "score_entero_enorme",
+        b'{"model":"cohere/rerank-5-pro","results":[{"index":0,"relevance_score":1'
+        + b"0" * 400
+        + b'},{"index":1,"relevance_score":0.5}]}',
+    ),
     ("json_no_objeto", b"[]"),
     ("results_null", b'{"model":"cohere/rerank-5-pro","results":null}'),
     ("resultado_no_objeto", b'{"model":"cohere/rerank-5-pro","results":[0,1]}'),
@@ -559,6 +565,24 @@ def test_ca6_respuestas_invalidas_se_rechazan_sin_reintentar(
     assert err.status_code == 200
     assert attempts == 1
     assert sleeps == []
+
+
+def test_ca6_respuesta_comprimida_corrupta_da_error_tipado() -> None:
+    """CA6: un cuerpo que no se puede descomprimir no escapa como excepción de ``httpx``."""
+
+    def handler(_request: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            200,
+            headers={"content-encoding": "gzip"},
+            stream=httpx.ByteStream(b"esto no es gzip"),
+        )
+
+    reranker, error_cls, _ = _make_reranker(handler)
+    try:
+        with pytest.raises(error_cls):
+            reranker.score("consulta", ["p0"])
+    finally:
+        reranker.close()
 
 
 def test_ca6_frontera_positiva_acepta_0_y_1() -> None:
