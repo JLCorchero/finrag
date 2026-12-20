@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import logging
 import os
-import threading
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -77,7 +76,6 @@ def create_app(
         lifespan=lifespan,
         telemetry=telemetry,
     )
-    app.state.query_lock = threading.Lock()
 
     @app.get("/api/health", response_model=HealthResponse)
     def health(request: Request) -> HealthResponse:
@@ -121,16 +119,15 @@ def create_app(
                     headers={"Retry-After": str(decision.retry_after_s)},
                 )
 
-        with request.app.state.query_lock:
-            try:
-                return api_deps.engine.answer(body)
-            except Exception as exc:
-                # Solo el tipo de excepción: ni la consulta ni el mensaje (pueden llevar datos).
-                logger.error("Fallo del motor de consulta (%s).", type(exc).__name__)
-                raise HTTPException(
-                    status_code=503,
-                    detail=_QUERY_SERVICE_UNAVAILABLE,
-                ) from None
+        try:
+            return api_deps.engine.answer(body)
+        except Exception as exc:
+            # Solo el tipo de excepción: ni la consulta ni el mensaje (pueden llevar datos).
+            logger.error("Fallo del motor de consulta (%s).", type(exc).__name__)
+            raise HTTPException(
+                status_code=503,
+                detail=_QUERY_SERVICE_UNAVAILABLE,
+            ) from None
 
     @app.api_route(
         "/api/{path:path}",

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import logging
+import threading
 from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
@@ -17,11 +19,29 @@ from finrag.generation.cache import LLMCache
 from finrag.generation.config import GenerationSettings
 from finrag.generation.engine import FinRAGEngine
 from finrag.generation.providers import build_provider_chain
-from finrag.retrieval.config import RetrievalSettings
+from finrag.retrieval.config import RetrievalSettings, configure_torch_determinism
 from finrag.retrieval.embedder import BgeM3Embedder
 from finrag.retrieval.pipeline import Retriever
-from finrag.retrieval.reranker import build_reranker
+from finrag.retrieval.reranker import Reranker, build_reranker
 from finrag.retrieval.search import HybridSearcher
+from finrag.retrieval.serialized import SerializedEmbedder, SerializedReranker
+
+logger = logging.getLogger(__name__)
+_PRELOAD_WARMUP_QUERY = "calentamiento"
+
+
+def _preload_local_models(embedder: BgeM3Embedder, reranker: Reranker) -> None:
+    """Precarga embedder y reranker sin impedir el arranque si falla alguno."""
+    for step, action in (
+        ("embedder.load", embedder.load),
+        ("embedder.encode_query", lambda: embedder.encode_query(_PRELOAD_WARMUP_QUERY)),
+        ("reranker.load", reranker.load),
+    ):
+        try:
+            action()
+        except Exception as exc:
+            # Solo el tipo de excepción: nunca el mensaje ni trazas con datos o rutas.
+            logger.warning("Fallo en precarga (%s: %s).", step, type(exc).__name__)
 
 
 def build_production_deps(
@@ -40,13 +60,19 @@ def build_production_deps(
     )
 
     try:
-        embedder = BgeM3Embedder(
+        configure_torch_determinism(retrieval_settings.torch_threads)
+        inference_lock = threading.Lock()
+        raw_embedder = BgeM3Embedder(
             model_name=retrieval_settings.embedding_model,
             device=retrieval_settings.embed_device,
             use_fp16=retrieval_settings.use_fp16,
             batch_size=retrieval_settings.embed_batch_size,
         )
-        reranker = build_reranker(retrieval_settings)
+        raw_reranker = build_reranker(retrieval_settings)
+        embedder = SerializedEmbedder(raw_embedder, inference_lock)
+        reranker = SerializedReranker(raw_reranker, inference_lock)
+        if retrieval_settings.preload_models:
+            _preload_local_models(raw_embedder, raw_reranker)
         searcher = HybridSearcher(client, embedder, retrieval_settings)
         retriever = Retriever(
             searcher, reranker, retrieval_settings, tracer_provider=tracer_provider
