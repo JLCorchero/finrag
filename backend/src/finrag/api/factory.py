@@ -32,18 +32,24 @@ logger = logging.getLogger(__name__)
 _PRELOAD_WARMUP_QUERY = "calentamiento"
 
 
+def _run_preload_step(step: str, action: Callable[[], object]) -> bool:
+    """Ejecuta un paso de la precarga e indica si ha terminado sin errores."""
+    try:
+        action()
+    except Exception as exc:
+        # Solo el tipo de excepción: nunca el mensaje ni trazas con datos o rutas.
+        logger.warning("Fallo en precarga (%s: %s).", step, type(exc).__name__)
+        return False
+    return True
+
+
 def _preload_local_models(embedder: BgeM3Embedder, reranker: Reranker) -> None:
     """Precarga embedder y reranker sin impedir el arranque si falla alguno."""
-    for step, action in (
-        ("embedder.load", embedder.load),
-        ("embedder.encode_query", lambda: embedder.encode_query(_PRELOAD_WARMUP_QUERY)),
-        ("reranker.load", reranker.load),
-    ):
-        try:
-            action()
-        except Exception as exc:
-            # Solo el tipo de excepción: nunca el mensaje ni trazas con datos o rutas.
-            logger.warning("Fallo en precarga (%s: %s).", step, type(exc).__name__)
+    if _run_preload_step("embedder.load", embedder.load):
+        _run_preload_step(
+            "embedder.encode_query", lambda: embedder.encode_query(_PRELOAD_WARMUP_QUERY)
+        )
+    _run_preload_step("reranker.load", reranker.load)
 
 
 def build_production_deps(

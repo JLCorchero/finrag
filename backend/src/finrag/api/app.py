@@ -103,7 +103,7 @@ def create_app(
         },
     )
     def query(body: QueryRequest, request: Request) -> FinRAGResponse | JSONResponse:
-        """Ejecuta una consulta normativa, serializada para proteger los modelos locales."""
+        """Ejecuta una consulta normativa; solo la inferencia local se serializa."""
         api_deps = request.app.state.api_deps
         if api_deps.rate_limiter is not None:
             decision = api_deps.rate_limiter.check(client_ip(request, api_deps.trusted_proxies))
