@@ -277,6 +277,27 @@ def test_fallo_en_precarga_no_impide_arrancar_y_registra_solo_tipo_de_excepcion(
     assert secret_detail not in caplog.text
 
 
+def test_fallo_al_cargar_embedder_omite_calentamiento_y_carga_reranker(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Si falla la carga del embedder, no se reintenta al calentar y el reranker se precarga."""
+    monkeypatch.setenv("PRELOAD_MODELS", "1")
+    events: list[tuple[str, object]] = []
+    embedder = _SpyEmbedder(events, load_error=RuntimeError("fallo de carga"))
+    reranker = _SpyReranker(events)
+    _patch_factory_deps(monkeypatch, events, embedder, reranker)
+
+    caplog.set_level(logging.WARNING)
+    _, close = factory_module.build_production_deps(tmp_path)
+    close()
+
+    assert "embedder.encode_query" not in [name for name, _ in events]
+    assert reranker.load_calls == 1
+    assert caplog.text.count("Fallo en precarga") == 1
+
+
 @pytest.mark.parametrize("blocked_stage", ["qdrant", "llm"])
 def test_engine_answer_no_bloquea_embedding_mientras_otra_espera_fuera_de_inferencia(
     blocked_stage: str,
