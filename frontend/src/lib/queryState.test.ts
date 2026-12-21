@@ -275,7 +275,7 @@ describe("reducer de estado de consulta", () => {
       { stage: "llm", fromMs: 20000, toMs: 23000 },
       { stage: "verifier", fromMs: 23000, toMs: null },
     ])
-    expect(STAGE_LABELS.rerank).toBe("Reranker local en CPU (~18 s)…")
+    expect(STAGE_LABELS.rerank).toBe("Reordenando candidatos…")
   })
 
   it("expone un texto para cada valor definido de AbstentionReason", () => {
