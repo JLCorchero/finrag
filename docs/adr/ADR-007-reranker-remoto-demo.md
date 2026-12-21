@@ -1,6 +1,6 @@
 # ADR-007 — Reranker remoto opcional para la demo, con retención cero y local a 0 €
 
-- **Estado:** Aceptado (2026-12-20, decisión del usuario). La adopción del reranker remoto queda condicionada a D5; el modelo elegido y las cifras medidas se añadirán en una revisión.
+- **Estado:** Aceptado (2026-12-20, decisión del usuario). Revisado el 2026-12-21: se adopta `cohere/rerank-5-fast` para la demo tras cumplir D5. La latencia en el Space (D7) está pendiente de medir.
 - **Decisores:** Usuario
 - **Implementación:** Fase 7 (`docs/phases/FASE_7_PLAN_TICKETS.md`)
 - **Revisa:** ADR-004 («APIs de rerank externas») y ADR-006 («Reranker por API de pago»), solo para la demo pública
@@ -20,7 +20,7 @@
 
 ### D2 · Misma interfaz, otra implementación
 - `OpenRouterReranker` implementa `Reranker(Protocol)` y se activa con `RERANKER_BACKEND=openrouter` y `RERANKER_MODEL`.
-- Modelos candidatos: `cohere/rerank-5-pro` y `cohere/rerank-5-fast`. El elegido se fija en la revisión de este ADR, según D5.
+- Modelos candidatos: `cohere/rerank-5-pro` y `cohere/rerank-5-fast`. Elegido según D5: `cohere/rerank-5-fast` (ver «Revisión 2026-12-21»).
 - `rerank_score` contiene la relevancia en `[0, 1]` que devuelve el proveedor, no una sigmoide calculada en local.
 
 ### D3 · Privacidad
@@ -50,6 +50,12 @@
 
 ### D7 · SLO de la demo
 Con reranker remoto: **p50 ≤ 5 s y p95 ≤ 10 s**, medido en el propio Space. Con bge local se mantiene el de ADR-004 (p50 ≤ 25 s, p95 ≤ 35 s).
+
+## Revisión 2026-12-21 · Resultado de D5
+- **Modelo:** `cohere/rerank-5-fast`, con τ = 0,1534 congelado en `eval/config/tau.json` antes de ejecutar `test` (`calibration_f1` 1,0).
+- **`test` (56 casos), frente a bge INT8:** Recall@5 0,938 (0,925), Abstention F1 de capa 1 0,857 (0,769), Citation Recall 0,838 (0,825), Citation Precision 0,849 (0,847), Abstention F1 extremo a extremo 0,914 (0,865), Faithfulness 0,912 (0,907) y 16 de 16 abstenciones esperadas. Son las filas A7 y B6 de `eval/reports/ABLATION.md`.
+- **Alcance de la mejora:** con 56 casos, las diferencias no demuestran que sea mejor que bge; sí que cumple los umbrales fijados de antemano.
+- **Estabilidad:** dos pasadas dan el mismo top-5 y la misma decisión del gate en todos los casos. Las puntuaciones remotas no son idénticas bit a bit (diferencia máxima de 1,3e-7).
 
 ## Alternativas descartadas
 - **Mantener bge en CPU:** cumple el SLO actual, pero unos 22 s es una espera excesiva para una demo interactiva. Sigue como opción local y de rollback.

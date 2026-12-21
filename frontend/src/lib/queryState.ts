@@ -16,7 +16,7 @@ export const LOADING_STAGES: ReadonlyArray<{
 
 export const STAGE_LABELS: Record<LoadingStage, string> = {
   retrieval: "Buscando en el corpus…",
-  rerank: "Reranker local en CPU (~18 s)…",
+  rerank: "Reordenando candidatos…",
   llm: "Generando respuesta…",
   verifier: "Verificando citas…",
 }

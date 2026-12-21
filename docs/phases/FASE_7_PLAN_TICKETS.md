@@ -277,6 +277,22 @@ T7.1 y T7.3 tocan ficheros distintos, pero se ejecutan en serie en el mismo work
   - CA1–CA4 se publican aunque C1 no se adopte: los textos valen para los dos rerankers y el LLM ya es externo.
 - **Criterio:** tabla R2 completa con veredicto por fila. Si se adopta, A7 y B6 llevan la nota exacta `Configuración servida`, y A4 y B4 pasan a `Configuración local por defecto (0 €)`. Si no, A4 y B4 la conservan. `make check` en verde y `/api/eval/summary` sin filas incompletas en la imagen.
 
+**Resultado (2026-12-21): `rerank-5-fast` cumple R2 y R3. Adoptado para la demo por decisión del usuario.**
+
+| Nivel | Métrica | Umbral | bge INT8 (A4/B4) | `rerank-5-fast` (A7/B6) | Veredicto |
+|---|---|---|---|---|---|
+| A | Recall@5 | ≥ 0,900 | 0,925 | 0,938 | Cumple |
+| A | Abstention F1, capa 1 | ≥ 0,740 | 0,769 | 0,857 | Cumple |
+| B | Citation Recall | ≥ 0,800 | 0,825 | 0,838 | Cumple |
+| B | Citation Precision | ≥ 0,800 | 0,847 | 0,849 | Cumple |
+| B | Abstention F1 e2e | ≥ 0,835 | 0,865 | 0,914 | Cumple |
+| B | Abstenciones esperadas | 16 de 16 | 16 de 16 | 16 de 16 | Cumple |
+| B | Faithfulness | ≥ 0,860 | 0,907 | 0,912 | Cumple |
+
+- **R3:** las dos pasadas de nivel A (`…124013Z_c15d46` y `…124205Z_966424`) dan el mismo top-5 y la misma decisión del gate en los 56 casos. La puntuación máxima varía como mucho 1,3e-7.
+- **Lectura prudente:** las diferencias equivalen a uno o pocos casos y los IC95 son amplios. El resultado indica que no se pierde calidad, no que el modelo sea mejor.
+- **Latencia:** la de estos informes se midió en local. R4 se decide con la medición en el Space (T7.9).
+
 ### T7.8 · Auditoría e higiene
 - Auditoría independiente, distinta de la pre-revisión: verificación TDD por ticket, R1–R3, secretos, privacidad y concurrencia. Una ronda (dos si hay P0).
 - **Higiene pública:** gitleaks sobre la rama; `AGENTS.md` público sin cambios y `MEMORY.md` ausente de todos los commits de la rama; mensajes de commit limpios.
