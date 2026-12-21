@@ -34,6 +34,18 @@
       "top_k_candidates": 10,
       "dataset_version": "21b4cb61a621d7f78b9fcc646d0e2ac03b778b82a8d76e90993570327bb859e54ef56fb0c438",
       "calibration_f1": 0.888888888888889
+    },
+    "rerank-5-fast_openrouter": {
+      "reranker_model": "cohere/rerank-5-fast",
+      "reranker_backend": "openrouter",
+      "tau": 0.15342724138288794,
+      "tau_logit": -1.7079696930244808,
+      "signal": "max",
+      "top_k_candidates": 10,
+      "dataset_version": "21b4cb61a621d7f78b9fcc646d0e2ac03b778b82a8d76e90993570327bb859e54ef56fb0c438",
+      "calibration_f1": 1.0,
+      "calibrated_at": "2026-12-21",
+      "source_commit": "bd1095e"
     }
   },
   "verified_post_t48a": {
