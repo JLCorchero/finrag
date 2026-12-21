@@ -6,7 +6,7 @@ import contextlib
 from pathlib import Path
 from typing import Literal, Self
 
-from pydantic import Field, field_validator, model_validator
+from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -31,10 +31,12 @@ class RetrievalSettings(BaseSettings):
     # RERANKER_BACKEND=transformers (τ = 0.2765 en eval/config/tau.json).
     reranker_model: str = "BAAI/bge-reranker-v2-m3"
     reranker_revision: str | None = None
-    reranker_backend: Literal["flag", "transformers", "onnx-int8"] = "onnx-int8"
+    reranker_backend: Literal["flag", "transformers", "onnx-int8", "openrouter"] = "onnx-int8"
+    openrouter_api_key: SecretStr | None = None
     onnx_cache_dir: Path = Path("data/models/onnx")
     onnx_threads: int | None = Field(default=None, ge=1)
     torch_threads: int | None = Field(default=None, ge=1)
+    preload_models: bool = False
     onnx_per_channel: bool = False
     embed_device: Literal["auto", "cpu", "mps", "cuda"] = "auto"
     use_fp16: bool = False
@@ -57,7 +59,13 @@ class RetrievalSettings(BaseSettings):
         return value
 
     @field_validator(
-        "qdrant_api_key", "rerank_tau", "reranker_revision", "torch_threads", mode="before"
+        "qdrant_api_key",
+        "rerank_tau",
+        "reranker_revision",
+        "onnx_threads",
+        "torch_threads",
+        "openrouter_api_key",
+        mode="before",
     )
     @classmethod
     def _blank_to_none(cls, value: object) -> object:

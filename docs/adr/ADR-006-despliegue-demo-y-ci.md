@@ -68,6 +68,7 @@ lo publicado e informe al usuario, que cambia la visibilidad.
 ## Alternativas descartadas
 - **VPS (Hetzner, Contabo):** por encima del tope con IVA o con vCPU compartidas, promociones y administración propia.
 - **Reranker por API de pago:** envía consultas y fragmentos a un tercero y cambia la configuración evaluada.
+  Revisado para la demo pública en [ADR-007](ADR-007-reranker-remoto-demo.md).
 - **Oracle Cloud Always Free:** exige verificar una tarjeta; además, administración de VM y TLS.
 - **Gradio Space con ZeroGPU:** gratuito, pero obliga a reestructurar el pipeline alrededor de `@spaces.GPU` y a cuotas
   de GPU por visitante; riesgo alto para el valor que aporta.
@@ -80,3 +81,10 @@ lo publicado e informe al usuario, que cambia la visibilidad.
 - El SLO se mide en el Space (ADR-004, revisión de la Fase 6).
 - La v2 (demo estática) queda como plan de contingencia, no como despliegue.
 - Si Qdrant Cloud se suspende entre pings, la demo responde 503 hasta reactivarlo (riesgo aceptado y documentado).
+
+## Revisión de la Fase 7 (2026-12-20): gasto y proveedores de la demo
+- [ADR-007](ADR-007-reranker-remoto-demo.md) admite un reranker remoto en la demo, con una clave exclusiva limitada a
+  **2 $/mes** que también cubre el LLM de respaldo. El tope total de ≤ 15 €/mes no cambia.
+- El LLM de respaldo del Space pasará a `openai/gpt-oss-20b` a través de OpenRouter: el modelo `:free` anterior ya no
+  tiene endpoints. El LLM primario (D1) no cambia.
+- El producto en local sigue a 0 €.

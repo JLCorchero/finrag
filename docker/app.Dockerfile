@@ -20,6 +20,10 @@ ENV UV_LINK_MODE=copy \
     HOME=/home/user \
     HF_HOME=/home/user/.cache/huggingface \
     ONNX_CACHE_DIR=/home/user/.cache/onnx \
+    OMP_NUM_THREADS=2 \
+    ONNX_THREADS=2 \
+    TORCH_THREADS=2 \
+    PRELOAD_MODELS=1 \
     RERANKER_REVISION=953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e \
     FINRAG_FRONTEND_DIR=/app/frontend/dist \
     HF_HUB_OFFLINE=${BAKE_MODELS}
@@ -43,11 +47,13 @@ COPY eval/reports/test_hybrid_rerank_max_20261203T201706Z_46c1f5.json eval/repor
 COPY eval/reports/test_hybrid_rerank_max_20261203T203742Z_2922ed.json eval/reports/
 COPY eval/reports/test_hybrid_rerank_max_20261203T205425Z_69b30b.json eval/reports/
 COPY eval/reports/test_hybrid_rerank_max_20261203T205713Z_688398.json eval/reports/
+COPY eval/reports/test_hybrid_rerank_max_20261221T124013Z_c15d46.json eval/reports/
 COPY eval/reports/test_dense_max_20261205T150030Z_24af7f.json eval/reports/
 COPY eval/reports/test_hybrid_max_20261206T202138Z_a7dfd4.json eval/reports/
 COPY eval/reports/test_hybrid_rerank_max_20261203T221515Z_84690d.json eval/reports/
 COPY eval/reports/test_hybrid_rerank_max_20261204T065709Z_1614ae.json eval/reports/
 COPY eval/reports/test_hybrid_rerank_max_20261205T135515Z_a9c427.json eval/reports/
+COPY eval/reports/test_hybrid_rerank_max_20261221T135211Z_838555.json eval/reports/
 
 COPY --from=frontend-build /frontend/dist/ /app/frontend/dist/
 

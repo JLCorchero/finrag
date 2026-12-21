@@ -24,6 +24,7 @@ from typing import TYPE_CHECKING, Any, Protocol
 import numpy as np
 
 from finrag.retrieval.embedder import resolve_device
+from finrag.retrieval.openrouter_reranker import OpenRouterReranker
 
 if TYPE_CHECKING:
     from finrag.retrieval.config import RetrievalSettings
@@ -883,5 +884,12 @@ def build_reranker(
             intra_op_num_threads=effective_threads,
             per_channel=effective_per_channel,
             revision=effective_revision,
+        )
+    if selected == "openrouter":
+        if settings.openrouter_api_key is None:
+            raise ValueError("Falta OPENROUTER_API_KEY para usar el reranker remoto 'openrouter'.")
+        return OpenRouterReranker(
+            model_name=effective_model,
+            api_key=settings.openrouter_api_key,
         )
     raise ValueError(f"Backend de reranker no soportado: {selected!r}")

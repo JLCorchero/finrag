@@ -104,7 +104,7 @@ class EvalRunConfig(BaseModel):
     split: EvalSplit = EvalSplit.TEST
     mode: RetrievalMode = RetrievalMode.HYBRID_RERANK
     reranker_model: str | None = None
-    reranker_backend: Literal["flag", "transformers", "onnx-int8"] | None = None
+    reranker_backend: Literal["flag", "transformers", "onnx-int8", "openrouter"] | None = None
     top_k_candidates: int | None = Field(default=None, ge=1, le=99)
     collection: str | None = None
     gate_signal: GateSignal = GateSignal.MAX

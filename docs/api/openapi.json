@@ -1456,7 +1456,7 @@
     },
     "/api/query": {
       "post": {
-        "description": "Ejecuta una consulta normativa, serializada para proteger los modelos locales.",
+        "description": "Ejecuta una consulta normativa; solo la inferencia local se serializa.",
         "operationId": "query_api_query_post",
         "requestBody": {
           "content": {

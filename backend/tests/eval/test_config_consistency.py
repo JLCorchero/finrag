@@ -318,3 +318,59 @@ def test_ca5_repo_real_es_coherente() -> None:
     )
 
     assert problemas == []
+
+
+# --- CA5 (imagen Docker): cada run_id servido tiene su COPY en docker/app.Dockerfile ---
+
+REAL_DOCKERFILE_PATH = REPO_ROOT / "docker" / "app.Dockerfile"
+COPY_DESTINO_INFORMES = "eval/reports/"
+
+
+def _copias_de_informes_en_dockerfile(dockerfile_path: Path) -> set[str]:
+    """Devuelve las rutas de origen de las instrucciones ``COPY`` reales hacia ``eval/reports/``.
+
+    Ignora comentarios (líneas que empiezan por ``#``) y une las líneas continuadas con ``\\``.
+    Las banderas ``--algo`` se descartan; el último token es el destino y el resto, orígenes.
+    """
+    instrucciones: list[str] = []
+    acumulado = ""
+    for linea in dockerfile_path.read_text(encoding="utf-8").splitlines():
+        texto = linea.strip()
+        if not acumulado and (not texto or texto.startswith("#")):
+            continue
+        if texto.endswith("\\"):
+            acumulado += texto[:-1] + " "
+            continue
+        instrucciones.append(acumulado + texto)
+        acumulado = ""
+
+    origenes: set[str] = set()
+    for instruccion in instrucciones:
+        tokens = instruccion.split()
+        if not tokens or tokens[0].upper() != "COPY":
+            continue
+        argumentos = [t for t in tokens[1:] if not t.startswith("--")]
+        if len(argumentos) < 2 or argumentos[-1] != COPY_DESTINO_INFORMES:
+            continue
+        origenes.update(argumentos[:-1])
+    return origenes
+
+
+def test_ca5_run_id_del_manifiesto_tiene_copy_en_dockerfile() -> None:
+    """CA5 (imagen): todo ``run_id`` no nulo del manifiesto tiene su ``COPY`` en el Dockerfile.
+
+    Sin red ni modelos. Falla listando los ``run_id`` que faltan en el Dockerfile.
+    """
+    manifest = yaml.safe_load(REAL_MANIFEST_PATH.read_text(encoding="utf-8"))
+    run_ids = {fila["run_id"] for fila in manifest["filas"] if fila["run_id"] is not None}
+    assert run_ids, "el manifiesto no tiene run_id no nulos: el test no comprobaría nada"
+
+    copias = _copias_de_informes_en_dockerfile(REAL_DOCKERFILE_PATH)
+    esperados = {f"{COPY_DESTINO_INFORMES}{run_id}.json" for run_id in run_ids}
+    faltan = sorted(esperados - copias)
+
+    nombres_que_faltan = [ruta.removeprefix(COPY_DESTINO_INFORMES) for ruta in faltan]
+    assert not faltan, (
+        "Faltan líneas COPY en docker/app.Dockerfile para estos run_id del manifiesto: "
+        + ", ".join(nombres.removesuffix(".json") for nombres in nombres_que_faltan)
+    )

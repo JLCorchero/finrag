@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from datetime import date
 from pathlib import Path
 
 import pytest
@@ -14,6 +15,7 @@ from finrag.contracts.retrieval import RetrievalMode
 from .factories import make_eval_report
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
+PHASE_7_FIRST_REPORT_DATE = date(2026, 12, 21)
 
 
 def _summary_from(report: EvalReport) -> EvalReportSummary:
@@ -81,12 +83,18 @@ def test_reranker_backend_vacio_rechazado() -> None:
 
 
 def test_informes_reales_siguen_validando() -> None:
-    """Los informes FINAL ya publicados (sin ``reranker_backend``) no se invalidan."""
+    """Los informes previos a la Fase 7 siguen siendo válidos sin ``reranker_backend``.
+
+    Desde la Fase 7 (T7.5), todo informe ``hybrid_rerank`` debe registrarlo.
+    """
     reports = sorted((REPO_ROOT / "eval" / "reports").glob("test_*.json"))
     assert reports, "no hay informes FINAL en eval/reports/"
     for path in reports:
         report = EvalReport.model_validate_json(path.read_text(encoding="utf-8"))
-        assert report.reranker_backend is None, path.name
+        if report.created_at.date() < PHASE_7_FIRST_REPORT_DATE:
+            assert report.reranker_backend is None, path.name
+        elif report.mode == RetrievalMode.HYBRID_RERANK:
+            assert report.reranker_backend is not None, path.name
 
 
 def test_ablation_row_final_con_resumen() -> None:

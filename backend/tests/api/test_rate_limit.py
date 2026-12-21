@@ -179,28 +179,63 @@ def test_validacion_422_no_consume_cupo_y_las_cuatro_validas_pasan(
     assert len(fake_engine.requests) == 4
 
 
-def test_rechazo_se_comprueba_antes_de_adquirir_query_lock(fake_deps: ApiDeps) -> None:
-    deps = replace(fake_deps, rate_limiter=AlwaysDenyLimiter())  # type: ignore[arg-type]
-    client = TestClient(create_app(deps))
-    client.__enter__()
-    lock = client.app.state.query_lock
-    lock.acquire()
-    result: list[int] = []
-    worker = threading.Thread(
-        target=lambda: result.append(client.post("/api/query", json={"query": QUERY}).status_code),
-        daemon=True,
-    )
-    try:
-        worker.start()
-        worker.join(timeout=2)
-        returned_without_lock = not worker.is_alive()
-    finally:
-        lock.release()
-        worker.join(timeout=2)
-        client.__exit__(None, None, None)
+def test_rechazo_se_devuelve_sin_esperar_a_un_motor_bloqueado(fake_deps: ApiDeps) -> None:
+    """CA7 (H4): un 429 se devuelve sin esperar a que termine una inferencia en curso."""
+    engine_entered = threading.Event()
+    release_engine = threading.Event()
 
-    assert returned_without_lock is True
-    assert result == [429]
+    class AllowFirstThenDenyLimiter:
+        def __init__(self) -> None:
+            self._calls = 0
+            self._lock = threading.Lock()
+
+        def check(self, ip: str) -> RateDecision:
+            with self._lock:
+                self._calls += 1
+                if self._calls == 1:
+                    return RateDecision(allowed=True, retry_after_s=0)
+            return RateDecision(allowed=False, retry_after_s=9)
+
+    class BlockingEngine:
+        def answer(self, request):
+            engine_entered.set()
+            release_engine.wait(timeout=2.0)
+            return fake_deps.engine.answer(request)
+
+    deps = replace(
+        fake_deps,
+        engine=BlockingEngine(),
+        rate_limiter=AllowFirstThenDenyLimiter(),  # type: ignore[arg-type]
+    )
+    first_result: list[int] = []
+    second_result: list[int] = []
+    with TestClient(create_app(deps)) as client:
+        first_worker = threading.Thread(
+            target=lambda: first_result.append(
+                client.post("/api/query", json={"query": QUERY}).status_code
+            ),
+            daemon=True,
+        )
+        second_worker = threading.Thread(
+            target=lambda: second_result.append(
+                client.post("/api/query", json={"query": QUERY}).status_code
+            ),
+            daemon=True,
+        )
+        try:
+            first_worker.start()
+            assert engine_entered.wait(timeout=1.0), "La primera consulta no entró al motor"
+            second_worker.start()
+            second_worker.join(timeout=1.0)
+            returned_without_waiting = not second_worker.is_alive()
+        finally:
+            release_engine.set()
+            first_worker.join(timeout=2.0)
+            second_worker.join(timeout=2.0)
+
+    assert returned_without_waiting is True
+    assert first_result == [200]
+    assert second_result == [429]
 
 
 def test_health_y_eval_summary_ignoran_el_limitador_agotado(fake_deps: ApiDeps) -> None:

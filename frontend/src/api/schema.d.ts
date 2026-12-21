@@ -49,7 +49,7 @@ export interface paths {
         put?: never;
         /**
          * Query
-         * @description Ejecuta una consulta normativa, serializada para proteger los modelos locales.
+         * @description Ejecuta una consulta normativa; solo la inferencia local se serializa.
          */
         post: operations["query_api_query_post"];
         delete?: never;

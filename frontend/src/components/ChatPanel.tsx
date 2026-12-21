@@ -97,6 +97,7 @@ export function ChatPanel({
             ¿Qué necesitas comprobar?
           </label>
           <textarea
+            aria-describedby="consulta-proveedores"
             className="query-input mt-2"
             id="consulta"
             maxLength={2000}
@@ -110,6 +111,9 @@ export function ChatPanel({
             <span>Ctrl/Cmd + Enter para consultar</span>
             <span aria-live="polite">{query.length}/2000</span>
           </div>
+          <p className="mt-2 text-xs text-[#526561]" id="consulta-proveedores">
+            Tu consulta se procesa en proveedores externos. No incluyas datos personales.
+          </p>
         </div>
 
         <fieldset>
@@ -176,7 +180,7 @@ export function ChatPanel({
             type="button"
             variant="outline"
           >
-            Repetir en vivo (~20 s)
+            Repetir en vivo
           </Button>
         </div>
       )}

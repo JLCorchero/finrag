@@ -92,7 +92,7 @@ describe("primera impresión de la demo grabada", () => {
     )
     expect(queryCallCount(fetchImpl)).toBe(1)
     expect(screen.getByText(/Respuesta grabada del sistema real/)).toBeTruthy()
-    const liveButton = screen.getByRole("button", { name: "Repetir en vivo (~20 s)" }) as HTMLButtonElement
+    const liveButton = screen.getByRole("button", { name: "Repetir en vivo" }) as HTMLButtonElement
     expect(liveButton.disabled).toBe(true)
     fireEvent.click(liveButton)
     expect(queryCallCount(fetchImpl)).toBe(1)
@@ -104,7 +104,7 @@ describe("primera impresión de la demo grabada", () => {
       String(input) === "/api/query" ? apiResponse(doraRecording) : apiResponse(evalRows),
     )
     render(<App fetchImpl={fetchImpl} />)
-    fireEvent.click(await screen.findByRole("button", { name: "Repetir en vivo (~20 s)" }))
+    fireEvent.click(await screen.findByRole("button", { name: "Repetir en vivo" }))
 
     await waitFor(() => expect(queryCallCount(fetchImpl)).toBe(1))
     const call = fetchImpl.mock.calls.find(([input]) => String(input) === "/api/query")

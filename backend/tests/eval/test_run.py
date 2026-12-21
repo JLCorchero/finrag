@@ -60,6 +60,7 @@ from finrag.contracts.retrieval import (
 from finrag.generation.config import GenerationSettings, SchemaMode
 from finrag.generation.errors import ErrorKind, ProviderError
 from finrag.generation.providers import ChainResult, LLMProvider, ProviderReply
+from finrag.retrieval.config import RetrievalSettings
 
 
 def _make_cases() -> list[EvalCase]:
@@ -785,3 +786,120 @@ def test_informe_con_generador_gemini_registra_proveedor_y_modelo(tmp_path: Path
     assert result.report.generator_provider == "gemini"
     assert result.report.llm_model == settings.llm_primary
     assert result.report.llm_model != settings.groq_model
+
+
+def test_t74_ca8_parser_eval_run_acepta_openrouter_y_rechaza_inventado() -> None:
+    """CA8: ``eval.run`` acepta ``--reranker-backend openrouter`` y rechaza otros."""
+    parser = build_parser()
+    base = ["--split", "test", "--mode", "hybrid_rerank"]
+    assert parser.parse_args([*base, "--reranker-backend", "openrouter"]).reranker_backend == (
+        "openrouter"
+    )
+    with pytest.raises(SystemExit):
+        parser.parse_args([*base, "--reranker-backend", "inventado"])
+
+
+def test_t74_ca8_main_propaga_reranker_backend_openrouter(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """CA8: ``main`` propaga ``--reranker-backend openrouter`` a ``EvalRunConfig``."""
+    captured: list[EvalRunConfig] = []
+
+    def _fake_run(config: EvalRunConfig) -> SimpleNamespace:
+        captured.append(config)
+        return SimpleNamespace(markdown_table="", json_path=None, markdown_path=None)
+
+    monkeypatch.setattr("eval.run.run_evaluation", _fake_run)
+    assert (
+        main(["--split", "test", "--mode", "hybrid_rerank", "--reranker-backend", "openrouter"])
+        == 0
+    )
+    assert captured[0].reranker_backend == "openrouter"
+
+
+# --- T7.5 (Entrega 1, RED): registro del backend del reranker en el informe (CA3, H7) ---
+
+
+def _ejecutar_con_dobles(
+    tmp_path: Path,
+    *,
+    tag: str,
+    mode: RetrievalMode,
+    tau: float | None,
+    reranker_backend: str | None = None,
+) -> EvalReport:
+    """Ejecuta ``run_evaluation`` con los dobles de ``test_runner_completo``."""
+    cases = _make_cases()
+    dset_path = tmp_path / f"{tag}.jsonl"
+    dset_path.write_text("\n".join(c.model_dump_json() for c in cases) + "\n", encoding="utf-8")
+    result = run_evaluation(
+        EvalRunConfig(
+            dataset_path=dset_path,
+            split=EvalSplit.TEST,
+            mode=mode,
+            tau=tau,
+            reranker_backend=reranker_backend,
+            out_dir=tmp_path / tag,
+            validate_distribution=False,
+            bootstrap_n=50,
+        ),
+        cases=cases,
+        retriever=_default_fake_retriever(),
+        chain=_FakeChain(),
+        judge=_FakeJudge(),
+        gen_settings=GenerationSettings(groq_api_key=SecretStr("g"), _env_file=None),
+    )
+    return result.report
+
+
+def test_t75_ca3_hybrid_rerank_guarda_el_reranker_backend_explicito(tmp_path: Path) -> None:
+    """CA3: en ``hybrid_rerank`` el informe guarda el ``reranker_backend`` de la configuración."""
+    report = _ejecutar_con_dobles(
+        tmp_path,
+        tag="explicito",
+        mode=RetrievalMode.HYBRID_RERANK,
+        tau=0.5,
+        reranker_backend="openrouter",
+    )
+    assert report.reranker_backend == "openrouter"
+
+
+def test_t75_ca3_hybrid_rerank_sin_configuracion_usa_retrieval_settings(tmp_path: Path) -> None:
+    """CA3: sin ``reranker_backend`` en la configuración, usa el de ``RetrievalSettings``."""
+    esperado = RetrievalSettings().reranker_backend
+    report = _ejecutar_con_dobles(
+        tmp_path, tag="por_defecto", mode=RetrievalMode.HYBRID_RERANK, tau=0.5
+    )
+    assert esperado is not None
+    assert report.reranker_backend == esperado
+
+
+@pytest.mark.parametrize("mode", [RetrievalMode.DENSE, RetrievalMode.HYBRID])
+def test_t75_ca3_guarda_dense_e_hybrid_registran_none(tmp_path: Path, mode: RetrievalMode) -> None:
+    """CA3 (guarda): en ``dense`` e ``hybrid`` el informe no registra backend de reranker."""
+    report = _ejecutar_con_dobles(
+        tmp_path,
+        tag=mode.value,
+        mode=mode,
+        tau=None,
+        reranker_backend="openrouter",
+    )
+    assert report.reranker_backend is None
+
+
+def test_t75_ca3_guarda_informe_antiguo_sin_campo_sigue_siendo_valido() -> None:
+    """CA3 (guarda): un informe FINAL anterior a la Fase 7, sin ``reranker_backend``, valida.
+
+    Solo lectura: el JSON de ``eval/reports`` no se modifica; se quita el campo en memoria
+    para simular un informe anterior al cambio.
+    """
+    ruta = (
+        Path(__file__).resolve().parents[3]
+        / "eval"
+        / "reports"
+        / "test_hybrid_max_20261203T201440Z_920565.json"
+    )
+    datos = json.loads(ruta.read_text(encoding="utf-8"))
+    datos.pop("reranker_backend", None)
+    report = EvalReport.model_validate(datos)
+    assert report.reranker_backend is None
