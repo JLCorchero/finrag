@@ -2,13 +2,12 @@ import { describe, expect, it } from "vitest"
 
 import { readFixture } from "@/test/readFixture"
 import type { AbstentionReason, FinRAGResponse } from "@/api/types"
+import * as queryStateModule from "@/lib/queryState"
 import {
   ABSTENTION_LABELS,
   initialQueryState,
-  LOADING_STAGES,
   queryStateReducer,
-  stageForElapsed,
-  STAGE_LABELS,
+  SLOW_AFTER_MS,
   type QueryState,
 } from "@/lib/queryState"
 
@@ -32,7 +31,7 @@ const expectedReasons: AbstentionReason[] = [
 ]
 
 describe("reducer de estado de consulta", () => {
-  it("transita de idle a loading en retrieval al enviar una consulta", () => {
+  it("transita de idle a loading con elapsedMs en 0 al enviar una consulta", () => {
     const state = queryStateReducer(initialQueryState, {
       type: "SUBMIT",
       query: "¿Qué exige DORA?",
@@ -44,7 +43,7 @@ describe("reducer de estado de consulta", () => {
       requestSeq: 1,
       query: "¿Qué exige DORA?",
       startedAt: 1000,
-      stage: "retrieval",
+      elapsedMs: 0,
     })
   })
 
@@ -240,25 +239,18 @@ describe("reducer de estado de consulta", () => {
       requestSeq: 1,
       query: "consulta en vivo",
       startedAt: 50,
-      stage: "retrieval",
+      elapsedMs: 0,
     })
   })
 
-  it.each([
-    [-1, "retrieval"],
-    [0, "retrieval"],
-    [2999, "retrieval"],
-    [3000, "rerank"],
-    [19999, "rerank"],
-    [20000, "llm"],
-    [22999, "llm"],
-    [23000, "verifier"],
-    [120000, "verifier"],
-  ] as const)("calcula la etapa en %i ms", (elapsed, stage) => {
-    expect(stageForElapsed(elapsed)).toBe(stage)
+  it("exporta SLOW_AFTER_MS en 10000 ms y elimina las etapas simuladas", () => {
+    expect(SLOW_AFTER_MS).toBe(10_000)
+    expect("LOADING_STAGES" in queryStateModule).toBe(false)
+    expect("STAGE_LABELS" in queryStateModule).toBe(false)
+    expect("stageForElapsed" in queryStateModule).toBe(false)
   })
 
-  it("avanza las etapas al hacer TICK y no retrocede si el reloj retrocede", () => {
+  it("actualiza elapsedMs al hacer TICK y nunca retrocede si el reloj retrocede", () => {
     const loading = queryStateReducer(initialQueryState, {
       type: "SUBMIT",
       query: "consulta",
@@ -266,16 +258,10 @@ describe("reducer de estado de consulta", () => {
     })
     const advanced = queryStateReducer(loading, { type: "TICK", now: 6000 })
 
-    expect(advanced).toMatchObject({ kind: "loading", stage: "rerank" })
+    expect(advanced).toMatchObject({ kind: "loading", elapsedMs: 5000 })
     expect(queryStateReducer(advanced, { type: "TICK", now: 1200 })).toBe(advanced)
+    expect(queryStateReducer(advanced, { type: "TICK", now: 6000 })).toBe(advanced)
     expect(queryStateReducer(initialQueryState, { type: "TICK", now: 6000 })).toBe(initialQueryState)
-    expect(LOADING_STAGES).toEqual([
-      { stage: "retrieval", fromMs: 0, toMs: 3000 },
-      { stage: "rerank", fromMs: 3000, toMs: 20000 },
-      { stage: "llm", fromMs: 20000, toMs: 23000 },
-      { stage: "verifier", fromMs: 23000, toMs: null },
-    ])
-    expect(STAGE_LABELS.rerank).toBe("Reordenando candidatos…")
   })
 
   it("expone un texto para cada valor definido de AbstentionReason", () => {

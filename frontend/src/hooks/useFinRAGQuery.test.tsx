@@ -83,16 +83,17 @@ describe("hook de consulta FinRAG", () => {
     })
   })
 
-  it("pasa a loading, estima rerank desde 3 s y luego muestra answered", async () => {
+  it("pasa a loading, avanza elapsedMs y luego muestra answered", async () => {
     vi.useFakeTimers()
     const pending = deferred<Response>()
     const fetchImpl = vi.fn<typeof fetch>(() => pending.promise)
     const { result } = renderHook(() => useFinRAGQuery({ fetchImpl, tickMs: 500 }))
 
     act(() => result.current.submit("¿Qué exige DORA?"))
-    expect(result.current.state).toMatchObject({ kind: "loading", stage: "retrieval" })
+    expect(result.current.state).toMatchObject({ kind: "loading", elapsedMs: 0 })
+    expect("stage" in result.current.state).toBe(false)
     act(() => vi.advanceTimersByTime(3000))
-    expect(result.current.state).toMatchObject({ kind: "loading", stage: "rerank" })
+    expect(result.current.state).toMatchObject({ kind: "loading", elapsedMs: 3000 })
 
     await act(async () => {
       pending.resolve(response(answered))

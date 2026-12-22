@@ -139,7 +139,7 @@ describe("UI del chat y del Inspector de Evidencia (T5.6)", () => {
     expect(screen.queryByRole("button", { name: /^\[.+ · Art\./ })).toBeNull()
     expect(screen.getByRole("heading", { name: "Traza de evidencia" })).toBeTruthy()
     if (reason === "low_retrieval_score") {
-      expect(screen.getByText("máximo 0.200 < τ 0.500")).toBeTruthy()
+      expect(screen.getByText("máximo 0,200 < τ 0,500")).toBeTruthy()
     }
   })
 
@@ -150,9 +150,9 @@ describe("UI del chat y del Inspector de Evidencia (T5.6)", () => {
       target: { value: "¿Qué exige DORA?" },
     })
     fireEvent.click(screen.getByRole("button", { name: "Consultar" }))
-    expect(await screen.findByText("τ = 0.500 · máximo 0.910")).toBeTruthy()
-    const chart = screen.getByLabelText("Puntuaciones del reranker por fragmento, umbral tau 0.500")
-    expect(within(chart).getAllByRole("listitem", { name: /score 0\.910/ })).toHaveLength(
+    expect(await screen.findByText("τ = 0,500 · máximo 0,910")).toBeTruthy()
+    const chart = screen.getByLabelText("Puntuaciones del reranker por fragmento, umbral tau 0,500")
+    expect(within(chart).getAllByRole("listitem", { name: /score 0,910/ })).toHaveLength(
       answered.retrieval_trace.final.length,
     )
     const body = screen.getByRole("table", { name: "Puntuaciones de los fragmentos finales recuperados" }).querySelector("tbody")
@@ -221,7 +221,9 @@ describe("UI del chat y del Inspector de Evidencia (T5.6)", () => {
     const textarea = screen.getByRole("textbox", { name: "¿Qué necesitas comprobar?" })
     fireEvent.change(textarea, { target: { value: "Consulta para reintentar" } })
     fireEvent.click(screen.getByRole("button", { name: "Consultar" }))
-    expect(screen.getByRole("status").textContent).toContain("Buscando en el corpus…")
+    expect(screen.getByRole("status").textContent).toContain(
+      "Buscando y verificando la respuesta…",
+    )
     rejectFirst(apiResponse({ detail: "Servicio de recuperación no disponible temporalmente" }, 503))
     expect((await screen.findByRole("alert")).textContent).toContain(
       "Servicio de recuperación no disponible temporalmente",

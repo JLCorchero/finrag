@@ -28,9 +28,18 @@ export const ABSTENTION_LABELS: Record<AbstentionReason, string> = {
   provider_error: "No fue posible consultar los proveedores de generación",
 }
 
+export const SLOW_AFTER_MS = 0
+
 export type QueryState =
   | { kind: "idle" }
-  | { kind: "loading"; requestSeq: number; query: string; startedAt: number; stage: LoadingStage }
+  | {
+      kind: "loading"
+      requestSeq: number
+      query: string
+      startedAt: number
+      elapsedMs: number
+      stage: LoadingStage
+    }
   | { kind: "answered"; response: FinRAGResponse; recorded?: { recordedAt: string } }
   | {
       kind: "abstained"
@@ -74,6 +83,7 @@ export function queryStateReducer(state: QueryState, event: QueryEvent): QuerySt
         requestSeq,
         query: event.query,
         startedAt: event.now,
+        elapsedMs: -1,
         stage: "retrieval",
       }
     }
