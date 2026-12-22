@@ -118,6 +118,7 @@ G1 (usuario) → T8.0 → T8.1 → T8.2 → [auditoría de T8.2] → G2 → T8.5
 | `App.ui.test.tsx` CA5 | Abrir «Opciones» antes de filtrar | T8.4 |
 | `App.demo.test.tsx` (tabla de la traza y latencias) | Tabla y latencias dentro de un `<details>` | T8.4 |
 | `MetricsView.test.tsx` CA3, CA3b, CA4 y CA5 | Coma decimal y columnas visibles | T8.6 |
+| `servedRow.test.ts` y `MetricsView.t86.test.tsx` | Filas servidas y cifras de la grabación nueva (A4/B4 → la fila servida vigente) | T8.5 |
 
 ## 6. Escenarios de UI (navegador, 1440×900 y 390×844)
 1. **Dado** la página recién abierta, **cuando** carga el ejemplo inicial, **entonces** no se desplaza y la insignia muestra la fecha de grabación.

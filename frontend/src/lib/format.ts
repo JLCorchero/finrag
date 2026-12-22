@@ -12,11 +12,10 @@ export function formatRatio(value: number | null | undefined): string {
   return value == null ? "—" : ratioFormatter.format(value)
 }
 
-export function formatSeconds(ms: number | null | undefined): string {
-  return ms == null ? "—" : `${secondsFormatter.format(ms / 1000)} s`
+export function formatSecondsValue(ms: number | null | undefined): string {
+  return ms == null ? "—" : secondsFormatter.format(ms / 1000)
 }
 
-// Stub de T8.6: el formato de segundos sin unidad está pendiente de implementar.
-export function formatSecondsValue(_ms: number | null | undefined): string {
-  return ""
+export function formatSeconds(ms: number | null | undefined): string {
+  return ms == null ? "—" : `${formatSecondsValue(ms)} s`
 }

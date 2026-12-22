@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "react"
 
 import { getEvalSummary } from "@/api/client"
 import type { AblationRow } from "@/api/types"
+import { formatRatio, formatSecondsValue } from "@/lib/format"
+import { findServedRow } from "@/lib/headline"
 
 type MetricsViewProps = {
   fetchImpl?: typeof fetch
@@ -12,28 +14,48 @@ type LoadState =
   | { kind: "error"; message: string }
   | { kind: "ready"; rows: AblationRow[] }
 
-const METRIC_COLUMNS = [
-  "Recall@5",
-  "MRR",
-  "NDCG@5",
-  "Faithfulness",
-  "Answer Relevancy",
-  "Citation P",
-  "Citation R",
-  "Abstention F1",
-  "Latencia p50",
-  "Latencia p95",
-] as const
+type Report = NonNullable<AblationRow["report"]>
+
+type MetricColumn = {
+  header: string
+  value: (report: Report) => number | null | undefined
+  format: (value: number | null | undefined) => string
+}
+
+function ratioColumn(header: string, value: MetricColumn["value"]): MetricColumn {
+  return { header, value, format: (ratio) => formatRatio(ratio) }
+}
+
+function latencyColumn(header: string, value: MetricColumn["value"]): MetricColumn {
+  return { header, value, format: (ms) => formatSecondsValue(ms) }
+}
+
+const LATENCY_COLUMNS = [
+  latencyColumn("Latencia p50 (s)", (report) => report.latency?.p50_ms),
+  latencyColumn("Latencia p95 (s)", (report) => report.latency?.p95_ms),
+]
+
+const METRIC_COLUMNS: MetricColumn[] = [
+  ratioColumn("Recall@5", (report) => report.retrieval.recall_at_5),
+  ratioColumn("MRR", (report) => report.retrieval.mrr),
+  ratioColumn("NDCG@5", (report) => report.retrieval.ndcg_at_5),
+  ratioColumn("Faithfulness", (report) => report.generation?.faithfulness),
+  ratioColumn("Answer Relevancy", (report) => report.generation?.answer_relevancy),
+  ratioColumn("Citation P", (report) => report.generation?.citation_precision),
+  ratioColumn("Citation R", (report) => report.generation?.citation_recall),
+  ratioColumn("Abstention F1", (report) => report.abstention?.f1),
+  ...LATENCY_COLUMNS,
+]
+
+function hasValue(column: MetricColumn, reports: Report[]): boolean {
+  return reports.some((report) => column.value(report) != null)
+}
+
+function reportsOf(rows: AblationRow[]): Report[] {
+  return rows.flatMap((row) => (row.report ? [row.report] : []))
+}
 
 const SUPERSCRIPT = ["⁰", "¹", "²", "³", "⁴", "⁵", "⁶", "⁷", "⁸", "⁹"]
-
-function formatRatio(value: number | null | undefined): string {
-  return typeof value === "number" ? value.toFixed(3) : "—"
-}
-
-function formatSeconds(ms: number | null | undefined): string {
-  return typeof ms === "number" ? (ms / 1000).toFixed(1) : "—"
-}
 
 // Las notas se numeran con superíndices Unicode: así la fila incompleta no muestra dígitos.
 function superscript(n: number): string {
@@ -52,6 +74,13 @@ function errorMessage(error: { kind: string; message?: string }): string {
 function MetricsTable({ nivel, rows }: { nivel: "A" | "B"; rows: AblationRow[] }) {
   const notes = rows.filter((row) => row.nota)
   const noteNumber = (row: AblationRow) => notes.indexOf(row) + 1
+  const served = findServedRow(rows, nivel)
+  const reports = reportsOf(rows)
+  // Sin ningún informe en el nivel se muestran todas: la celda «pendiente» necesita columnas.
+  const columns =
+    reports.length > 0
+      ? METRIC_COLUMNS.filter((column) => hasValue(column, reports))
+      : METRIC_COLUMNS
 
   return (
     <div
@@ -72,9 +101,9 @@ function MetricsTable({ nivel, rows }: { nivel: "A" | "B"; rows: AblationRow[] }
             <th className="px-3 py-2 font-semibold" scope="col">
               Configuración
             </th>
-            {METRIC_COLUMNS.map((column) => (
-              <th className="px-3 py-2 text-right font-semibold" key={column} scope="col">
-                {column}
+            {columns.map((column) => (
+              <th className="px-3 py-2 text-right font-semibold" key={column.header} scope="col">
+                {column.header}
               </th>
             ))}
           </tr>
@@ -92,13 +121,21 @@ function MetricsTable({ nivel, rows }: { nivel: "A" | "B"; rows: AblationRow[] }
             ) : null
 
             return (
-              <tr className="border-t border-[#e4ebe8] align-top" key={`${row.nivel}-${row.fila}`}>
+              <tr
+                className={`border-t border-[#e4ebe8] align-top${row === served ? " bg-[#eef5f3]" : ""}`}
+                key={`${row.nivel}-${row.fila}`}
+              >
                 <th className="px-3 py-2 font-mono text-xs font-semibold" scope="row">
                   {row.fila}
-                  {marker && <sup className="ml-0.5">{marker}</sup>}
+                  {marker && <span className="ml-0.5 text-sm">{marker}</span>}
                 </th>
                 <td className="px-3 py-2">
-                  <span className="font-medium text-[#183238]">{row.etiqueta}</span>
+                  <span className="mr-2 font-medium text-[#183238]">{row.etiqueta}</span>
+                  {row === served && (
+                    <span className="inline-block whitespace-nowrap rounded border border-[#287267] bg-white px-1.5 text-xs font-semibold text-[#287267]">
+                      Servida en la demo
+                    </span>
+                  )}
                   {report && (
                     <span className="mt-0.5 block text-xs text-[#526561]">
                       {[
@@ -113,28 +150,13 @@ function MetricsTable({ nivel, rows }: { nivel: "A" | "B"; rows: AblationRow[] }
                   )}
                 </td>
                 {report ? (
-                  <>
-                    <td className="px-3 py-2 text-right">{formatRatio(report.retrieval.recall_at_5)}</td>
-                    <td className="px-3 py-2 text-right">{formatRatio(report.retrieval.mrr)}</td>
-                    <td className="px-3 py-2 text-right">{formatRatio(report.retrieval.ndcg_at_5)}</td>
-                    <td className="px-3 py-2 text-right">
-                      {formatRatio(report.generation?.faithfulness)}
+                  columns.map((column) => (
+                    <td className="px-3 py-2 text-right" key={column.header}>
+                      {column.format(column.value(report))}
                     </td>
-                    <td className="px-3 py-2 text-right">
-                      {formatRatio(report.generation?.answer_relevancy)}
-                    </td>
-                    <td className="px-3 py-2 text-right">
-                      {formatRatio(report.generation?.citation_precision)}
-                    </td>
-                    <td className="px-3 py-2 text-right">
-                      {formatRatio(report.generation?.citation_recall)}
-                    </td>
-                    <td className="px-3 py-2 text-right">{formatRatio(report.abstention?.f1)}</td>
-                    <td className="px-3 py-2 text-right">{formatSeconds(report.latency?.p50_ms)}</td>
-                    <td className="px-3 py-2 text-right">{formatSeconds(report.latency?.p95_ms)}</td>
-                  </>
+                  ))
                 ) : (
-                  <td className="px-3 py-2 text-center italic text-[#526561]" colSpan={METRIC_COLUMNS.length}>
+                  <td className="px-3 py-2 text-center italic text-[#526561]" colSpan={columns.length}>
                     pendiente
                   </td>
                 )}
@@ -144,10 +166,10 @@ function MetricsTable({ nivel, rows }: { nivel: "A" | "B"; rows: AblationRow[] }
         </tbody>
       </table>
       {notes.length > 0 && (
-        <ol className="space-y-1 border-t border-[#e4ebe8] px-3 py-2 text-xs text-[#526561]">
+        <ol className="list-none space-y-1 [overflow-wrap:anywhere] border-t border-[#e4ebe8] px-3 py-2 text-xs text-[#526561]">
           {notes.map((row) => (
             <li id={`nota-${nivel}-${noteNumber(row)}`} key={`${row.nivel}-${row.fila}`}>
-              {row.nota}
+              <span>{noteNumber(row)}.</span> {row.nota}
             </li>
           ))}
         </ol>
@@ -203,6 +225,8 @@ export function MetricsView({ fetchImpl }: MetricsViewProps) {
   const rowsA = state.rows.filter((row) => row.nivel === "A")
   const rowsB = state.rows.filter((row) => row.nivel === "B")
   const firstFinal = state.rows.find((row) => row.status === "final" && row.report)?.report
+  const reports = reportsOf(state.rows)
+  const showsLatency = LATENCY_COLUMNS.some((column) => hasValue(column, reports))
 
   return (
     <div className="space-y-6 px-5 py-5">
@@ -214,7 +238,15 @@ export function MetricsView({ fetchImpl }: MetricsViewProps) {
       <footer className="space-y-1 border-t border-[#e4ebe8] pt-3 text-xs text-[#526561]">
         {firstFinal && (
           <p>
-            Dataset {firstFinal.dataset_version} · split {firstFinal.split} · {firstFinal.n_cases} casos
+            Dataset{" "}
+            <span title={firstFinal.dataset_version}>{firstFinal.dataset_version.slice(0, 12)}</span> ·
+            split {firstFinal.split} · {firstFinal.n_cases} casos
+          </p>
+        )}
+        {showsLatency && (
+          <p>
+            Latencias medidas en una CPU local durante la evaluación; en el nivel B incluyen aciertos
+            de caché del LLM. No son las de la demo en vivo.
           </p>
         )}
         <p>Fuente: eval/reports (informes FINAL)</p>
