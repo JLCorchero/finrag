@@ -9,10 +9,10 @@ from __future__ import annotations
 import json
 import os
 import tempfile
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from datetime import datetime
 from pathlib import Path
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, StringConstraints, TypeAdapter
 
@@ -25,6 +25,9 @@ from finrag.retrieval.config import RetrievalSettings
 
 PromptId = Annotated[str, StringConstraints(pattern=r"^[a-z0-9]+(-[a-z0-9]+)*$")]
 GitSha = Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{7,40}$")]
+
+SERVED_NOTE = "Configuración servida"
+"""Nota del manifiesto del ablation que marca, por nivel, la fila de la configuración servida."""
 
 
 class DemoPrompt(BaseModel):
@@ -75,6 +78,34 @@ def load_prompts(path: Path) -> list[DemoPrompt]:
     if duplicated:
         raise ValueError(f"Ids de prompt duplicados: {', '.join(duplicated)}")
     return prompts
+
+
+class ServedReranker(BaseModel):
+    """Reranker y umbral τ de la configuración servida."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    reranker_model: str
+    reranker_backend: str
+    tau: float
+
+
+def served_reranker(rows: Sequence[AblationRow], tau_config: Mapping[str, Any]) -> ServedReranker:
+    """Modelo, backend y τ del informe de la fila de nivel A anotada con ``SERVED_NOTE``.
+
+    Pendiente de implementar.
+    """
+    return ServedReranker(
+        reranker_model="sin-implementar", reranker_backend="sin-implementar", tau=-1.0
+    )
+
+
+def english_claims(response: FinRAGResponse) -> list[str]:
+    """Textos de las afirmaciones detectadas en inglés.
+
+    Pendiente de implementar.
+    """
+    return ["<sin implementar>"]
 
 
 def build_demo_config(
