@@ -1084,6 +1084,36 @@ select {
   animation: finrag-spin 1s linear infinite;
 }
 
+.answer-skeleton {
+  display: grid;
+  gap: 0.7rem;
+  margin-top: 1.1rem;
+}
+
+.skeleton-line,
+.skeleton-chip {
+  display: block;
+  background: #dde7e3;
+  animation: finrag-skeleton 1.6s ease-in-out infinite;
+}
+
+.skeleton-line {
+  height: 0.75rem;
+  border-radius: 0.3rem;
+}
+
+.skeleton-chip {
+  width: 8rem;
+  height: 1.75rem;
+  border-radius: 999px;
+}
+
+@keyframes finrag-skeleton {
+  50% {
+    opacity: 0.5;
+  }
+}
+
 .answer-card {
   background: #f6faf8;
 }

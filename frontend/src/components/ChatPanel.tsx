@@ -286,6 +286,13 @@ function QueryResult({
             </p>
           </div>
         </div>
+        <div aria-hidden="true" className="answer-skeleton">
+          <span className="skeleton-line w-[96%]" />
+          <span className="skeleton-line w-[58%]" />
+          <span className="skeleton-chip" />
+          <span className="skeleton-line w-[90%]" />
+          <span className="skeleton-chip" />
+        </div>
       </div>
     )
   }
