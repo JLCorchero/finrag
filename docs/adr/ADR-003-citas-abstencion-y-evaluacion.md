@@ -152,3 +152,21 @@ capa. Comando único documentado en la Fase 4.
   - En la evaluación, los **fallos deterministas** del sistema se cuentan como fallo real y se declaran en `deterministic_generation_failures`. El informe puede ser FINAL.
   - Los **errores transitorios** (cuota, 5xx) impiden que el informe sea FINAL.
 - **Cuota del generador:** Groq `gpt-oss-20b` (plan gratuito) permite 200.000 tokens/día y 8.000 por minuto. Con el razonamiento, cada caso consume unos 5–6k tokens, así que la evaluación del nivel B se reparte en varios días y se reanuda desde la caché.
+
+---
+
+## Revisión de la Fase 8 (2026-12-22): respuestas en español
+
+- **Estado:** Aceptado por el usuario (2026-12-22), **antes** de ejecutar ninguna evaluación con el prompt nuevo.
+- **Problema:** el prompt `v1` no fija el idioma. En la caché local de evaluación, 18 de 164 respuestas contestadas de
+  `openai/gpt-oss-20b` (11 %) están en inglés, según un recuento por palabras funcionales.
+- **Decisión:** el prompt `v2` añade una regla: redactar siempre `text` en español y conservar siglas y nombres oficiales.
+  Las demás reglas, el verificador, τ y el reranker no cambian.
+- **Evaluación prerregistrada:**
+  1. Nivel B sobre `calibration` (24 casos), sin juez: 0 respuestas en inglés. Si falla, se admite una sola reescritura.
+  2. Nivel B sobre `test` (56 casos), una vez con la configuración de la demo y otra con la local.
+  3. Se adopta si **las dos** cumplen todo: Citation Recall ≥ 0,800, Citation Precision ≥ 0,800, Abstention F1 de extremo a
+     extremo ≥ 0,835, Faithfulness ≥ 0,860, las 16 abstenciones esperadas y 0 respuestas en inglés.
+  4. Si no, se mantiene `v1`, se publica el resultado negativo y decide el usuario.
+- **Comparabilidad:** las filas B1–B6 se conservan con `v1`; las de `v2` se añaden como B7 (demo) y B8 (local).
+- **Límite:** 0 respuestas en inglés en 56 casos no garantiza 0 en producción. El verificador no comprueba el idioma.

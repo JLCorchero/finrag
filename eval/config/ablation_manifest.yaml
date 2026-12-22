@@ -1,5 +1,7 @@
 # Manifiesto del ablation de la Fase 4 (split test, 56 casos, golden_v1).
 # Genera eval/reports/ABLATION.md con `make ablation`. Solo informes FINAL de eval/reports/.
+# «Configuración servida» es una clave lógica (cifras clave de la UI y tests de la demo): una sola fila por nivel y
+# sin cambiar el texto.
 filas:
   - {nivel: A, fila: A1, etiqueta: "Dense solo (bge-m3)", run_id: test_dense_max_20261203T201347Z_687106, nota: "Sin gate τ: nunca se abstiene, por eso Abstention F1 = 0"}
   - {nivel: A, fila: A2, etiqueta: "Híbrido dense+sparse RRF", run_id: test_hybrid_max_20261203T201440Z_920565, nota: "Sin gate τ: nunca se abstiene, por eso Abstention F1 = 0"}
