@@ -85,16 +85,16 @@ describe("Pestaña Métricas & Ablation (T5.7)", () => {
     expect(cells[1]).toContain(report.reranker_model!)
     expect(cells[1]).toContain(report.llm_model!)
     expect(cells.slice(2)).toEqual([
-      report.retrieval.recall_at_5.toFixed(3),
-      report.retrieval.mrr.toFixed(3),
-      report.retrieval.ndcg_at_5.toFixed(3),
-      report.generation!.faithfulness!.toFixed(3),
-      report.generation!.answer_relevancy!.toFixed(3),
-      report.generation!.citation_precision.toFixed(3),
-      report.generation!.citation_recall.toFixed(3),
-      report.abstention!.f1.toFixed(3),
-      (report.latency.p50_ms / 1000).toFixed(1),
-      (report.latency.p95_ms / 1000).toFixed(1),
+      "0,900",
+      "0,850",
+      "0,880",
+      "0,950",
+      "0,920",
+      "1,000",
+      "0,900",
+      "0,870",
+      "0,1",
+      "0,3",
     ])
   })
 
@@ -102,7 +102,7 @@ describe("Pestaña Métricas & Ablation (T5.7)", () => {
     const changed = structuredClone(evalRows)
     changed[0]!.report!.retrieval.recall_at_5 = 0.5
     await renderMetrics(changed)
-    expect(cellsOf(bodyRows("Nivel A")[0]!)[2]).toBe("0.500")
+    expect(cellsOf(bodyRows("Nivel A")[0]!)[2]).toBe("0,500")
   })
 
   it("CA4: una fila incompleta muestra 'pendiente' sin números y su nota al pie", async () => {
@@ -119,12 +119,14 @@ describe("Pestaña Métricas & Ablation (T5.7)", () => {
 
   it("CA5: una métrica null se muestra como —", async () => {
     const copy = structuredClone(evalRows)
+    // Una segunda fila con valores mantiene visibles las columnas de la primera.
+    copy.push({ ...structuredClone(copy[0]!), fila: "con-valores" })
     copy[0]!.report!.generation = null
     copy[0]!.report!.abstention = null
     await renderMetrics(copy)
     const cells = cellsOf(bodyRows("Nivel A")[0]!)
     expect(cells.slice(5, 10)).toEqual(["—", "—", "—", "—", "—"])
-    expect(cells[2]).toBe("0.900")
+    expect(cells[2]).toBe("0,900")
   })
 
   it("CA6: un 503 muestra el error y Reintentar vuelve a pedir los datos", async () => {

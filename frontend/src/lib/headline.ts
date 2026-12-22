@@ -5,6 +5,11 @@ export type HeadlineMetrics = {
   abstentionF1: number | null
 }
 
+// Stub de T8.6: la selección de la fila servida está pendiente de implementar.
+export function findServedRow(_rows: AblationRow[], _nivel: "A" | "B"): AblationRow | undefined {
+  return undefined
+}
+
 export function selectHeadlineMetrics(rows: AblationRow[]): HeadlineMetrics {
   const servedA = rows.find(
     (row) => row.nivel === "A" && row.status === "final" && row.nota === "Configuración servida",

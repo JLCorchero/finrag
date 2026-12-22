@@ -15,3 +15,8 @@ export function formatRatio(value: number | null | undefined): string {
 export function formatSeconds(ms: number | null | undefined): string {
   return ms == null ? "—" : `${secondsFormatter.format(ms / 1000)} s`
 }
+
+// Stub de T8.6: el formato de segundos sin unidad está pendiente de implementar.
+export function formatSecondsValue(_ms: number | null | undefined): string {
+  return ""
+}
