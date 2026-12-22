@@ -150,11 +150,12 @@ describe("UI del chat y del Inspector de Evidencia (T5.6)", () => {
       target: { value: "¿Qué exige DORA?" },
     })
     fireEvent.click(screen.getByRole("button", { name: "Consultar" }))
-    expect(await screen.findByText("τ = 0,500 · máximo 0,910")).toBeTruthy()
+    expect(await screen.findByText("1 fragmento · máximo 0,910 · τ 0,500 · 0,2 s")).toBeTruthy()
     const chart = screen.getByLabelText("Puntuaciones del reranker por fragmento, umbral tau 0,500")
     expect(within(chart).getAllByRole("listitem", { name: /score 0,910/ })).toHaveLength(
       answered.retrieval_trace.final.length,
     )
+    fireEvent.click(screen.getByText("Ver detalle por fragmento"))
     const body = screen.getByRole("table", { name: "Puntuaciones de los fragmentos finales recuperados" }).querySelector("tbody")
     expect(body?.querySelectorAll("tr")).toHaveLength(answered.retrieval_trace.final.length)
     expect(document.querySelectorAll(".tau-marker")).toHaveLength(answered.retrieval_trace.final.length)
@@ -174,7 +175,7 @@ describe("UI del chat y del Inspector de Evidencia (T5.6)", () => {
       target: { value: "consulta densa" },
     })
     fireEvent.click(screen.getByRole("button", { name: "Consultar" }))
-    expect(await screen.findByText("Modo sin gate τ")).toBeTruthy()
+    expect(await screen.findByText("1 fragmento · sin gate τ · 0,2 s")).toBeTruthy()
     expect(document.querySelectorAll(".tau-marker")).toHaveLength(0)
   })
 
@@ -194,6 +195,7 @@ describe("UI del chat y del Inspector de Evidencia (T5.6)", () => {
     await waitFor(() => expect(queryCalls()).toHaveLength(1))
     expect(JSON.parse(String(queryCalls()[0]?.[1]?.body)).query).toBe(trapQuery)
 
+    fireEvent.click(screen.getByText("Opciones"))
     fireEvent.click(screen.getByRole("button", { name: "DORA" }))
     fireEvent.change(screen.getByRole("combobox", { name: "Modo de búsqueda" }), {
       target: { value: "dense" },
