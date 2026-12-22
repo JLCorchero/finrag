@@ -93,6 +93,13 @@ Un ticket = dos commits (`test` en rojo → `feat` en verde). Destino según la 
 - **CA4.** Las cabeceras de latencia indican «(s)» y una nota explica que se midieron en una CPU local durante la evaluación (en el nivel B, con aciertos de caché del LLM) y que no son las de la demo en vivo. Las notas de B4 y B6 indican que usan el prompt v1; una línea del pie aclara que B7 y B8 usan v2.
 - **CA5.** El pie muestra los 12 primeros caracteres del identificador del dataset.
 
+### T8.6b · Esqueleto de la respuesta (Orquestador; pedido por el usuario el 2026-12-22)
+**Ficheros:** `ChatPanel.tsx`, `index.css`. Sin dependencias nuevas. La vista de Métricas queda fuera.
+- **CA1.** Durante la carga, la tarjeta muestra bajo el mensaje un esqueleto con la forma de una respuesta (líneas y citas), para reducir el salto de altura al llegar el resultado.
+- **CA2.** El esqueleto es decorativo: `aria-hidden`, sin texto ni elementos enfocables. El mensaje y los segundos no cambian.
+- **CA3.** Solo existe durante la carga: nunca en reposo, respuesta, abstención o error.
+- **CA4.** Con `prefers-reduced-motion` queda quieto (se comprueba en el navegador).
+
 ### T8.7 · Cierre
 - `make check`, escenarios de §6 en el navegador y capturas para el usuario.
 - Captura nueva del README, entregable `FASE_8_ENTREGABLE.md` y auditoría en sesión limpia.
@@ -101,7 +108,7 @@ Un ticket = dos commits (`test` en rojo → `feat` en verde). Destino según la 
 ## 5. Orden y puertas
 ```
 G1 (usuario) → T8.0 → T8.1 → T8.2 → [auditoría de T8.2] → G2 → T8.5
-                  └→ T8.3 → T8.4 → T8.6 ───────────────────────┴→ T8.7 → G3 (usuario)
+                  └→ T8.3 → T8.4 → T8.6 → T8.6b ───────────────┴→ T8.7 → G3 (usuario)
 ```
 - Los tickets se implementan en serie en la misma rama. Durante las evaluaciones de T8.2 puede avanzar el frontend.
 - **G2:** resultado de T8.2 frente a los umbrales. Si se cumplen todos, se continúa; si no, decide el usuario.
