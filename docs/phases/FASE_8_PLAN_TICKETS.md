@@ -132,6 +132,12 @@ G1 (usuario) → T8.0 → T8.1 → T8.2 → [auditoría de T8.2] → G2 → T8.5
 ## 7. Fuera de alcance
 Streaming o etapas reales desde la API, cambios de τ o de reranker, el modelo de respaldo por defecto en local, comprobar la pertinencia de las citas (OOC-007), librerías de animación y rediseño de marca.
 
+### Candidatos para la Fase 9 (sin aprobar)
+- **Abstención con preguntas legales ajenas al corpus.** Pasar por la recuperación y el gate τ las 240 preguntas de evaluación de [`jasonjimnz/legal-boe-alpha-1`](https://huggingface.co/datasets/jasonjimnz/legal-boe-alpha-1) (15 leyes de trabajo, vivienda e impuestos; preguntas con licencia CC BY 4.0, citando al autor) y medir cuántas superan el gate. Hoy la abstención se mide con unos 20 casos, y cada uno mueve la métrica unos 3 pp.
+  - Nivel A: no consume cuota de Groq. Informe aparte: ni recalibra τ ni se mezcla con `calibration` o `test`.
+  - Antes de empezar: fijar la revisión del dataset, revisar que ninguna pregunta pueda responderse con nuestro corpus y fijar el criterio de aceptación.
+- **Afirmaciones trampa en el dataset dorado.** Añadir a cada caso lo que la respuesta no debe afirmar (idea del mismo dataset, campo `must_not_claim`), para detectar respuestas con citas reales pero equivocadas (OOC-007). Requiere redacción manual y una versión nueva del dataset.
+
 ## 8. Riesgos
 | Riesgo | Mitigación |
 |---|---|
