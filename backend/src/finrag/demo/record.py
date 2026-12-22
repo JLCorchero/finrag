@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import tempfile
 from collections.abc import Callable, Mapping, Sequence
 from datetime import datetime
@@ -28,6 +29,25 @@ GitSha = Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{7,40}$")]
 
 SERVED_NOTE = "Configuración servida"
 """Nota del manifiesto del ablation que marca, por nivel, la fila de la configuración servida."""
+
+# Palabras funcionales para distinguir el idioma de una afirmación. No entran las que existen en
+# los dos idiomas ("a", "no") ni las ambiguas entre ambos ("me", "he", "has", "son", "use"...).
+_ENGLISH_TEXT = """
+    the an of and or to in on at by for from with without within under upon between into about
+    is are was were be been being it its they them their this that these those which who whose
+    when where if than such any all each other not but as including shall must should may will
+    would
+"""
+_ENGLISH_WORDS = frozenset(_ENGLISH_TEXT.split())
+_SPANISH_TEXT = """
+    el la los las lo un una unos unas de del al en y e o u que se por para con sin sobre entre
+    según desde hasta ante tras durante mediante su sus le les es ser está están ha han debe
+    deben deberá deberán podrá podrán este esta estos estas ese esa esos esas cual cuales quien
+    cuyo cuya como cuando donde si más pero ni también ya
+"""
+_SPANISH_WORDS = frozenset(_SPANISH_TEXT.split())
+# Un compuesto con guion ("third-party") cuenta como una sola palabra.
+_WORD = re.compile(r"[^\W\d_]+(?:-[^\W\d_]+)*")
 
 
 class DemoPrompt(BaseModel):
@@ -93,19 +113,63 @@ class ServedReranker(BaseModel):
 def served_reranker(rows: Sequence[AblationRow], tau_config: Mapping[str, Any]) -> ServedReranker:
     """Modelo, backend y τ del informe de la fila de nivel A anotada con ``SERVED_NOTE``.
 
-    Pendiente de implementar.
+    Exige exactamente una fila servida por nivel. Si el informe no registra el backend (informes
+    antiguos), se resuelve en ``tau_config["rerankers"]`` por coincidencia única de modelo y τ.
+    No usa ``tau_config["default"]``. Lanza ``ValueError`` si algo de lo anterior no se cumple.
     """
+    served: dict[str, AblationRow] = {}
+    for level in ("A", "B"):
+        matches = [row for row in rows if row.nivel == level and row.nota == SERVED_NOTE]
+        if len(matches) != 1:
+            raise ValueError(
+                f"Debe haber exactamente una fila '{SERVED_NOTE}' de nivel {level}; "
+                f"hay {len(matches)}"
+            )
+        served[level] = matches[0]
+
+    row = served["A"]
+    report = row.report
+    if report is None:
+        raise ValueError(f"La fila servida {row.fila} está incompleta: no tiene informe")
+    if report.reranker_model is None:
+        raise ValueError(f"El informe de la fila servida {row.fila} no registra el modelo")
+    if report.tau is None:
+        raise ValueError(f"El informe de la fila servida {row.fila} no registra τ")
+
+    backend = report.reranker_backend
+    if backend is None:
+        backend = _lookup_backend(report.reranker_model, report.tau, tau_config)
     return ServedReranker(
-        reranker_model="sin-implementar", reranker_backend="sin-implementar", tau=-1.0
+        reranker_model=report.reranker_model, reranker_backend=backend, tau=report.tau
     )
 
 
-def english_claims(response: FinRAGResponse) -> list[str]:
-    """Textos de las afirmaciones detectadas en inglés.
+def _lookup_backend(model: str, tau: float, tau_config: Mapping[str, Any]) -> str:
+    """Backend de la única entrada de ``tau_config`` con ese modelo y ese τ."""
+    backends = [
+        entry["reranker_backend"]
+        for entry in tau_config["rerankers"].values()
+        if entry["reranker_model"] == model and entry["tau"] == tau
+    ]
+    if len(backends) != 1:
+        raise ValueError(
+            f"Se esperaba una coincidencia de modelo y τ para resolver el backend de {model}; "
+            f"hay {len(backends)}"
+        )
+    return str(backends[0])
 
-    Pendiente de implementar.
-    """
-    return ["<sin implementar>"]
+
+def english_claims(response: FinRAGResponse) -> list[str]:
+    """Textos de las afirmaciones con más palabras funcionales inglesas que españolas."""
+    return [claim.text for claim in response.claims if _is_english(claim.text)]
+
+
+def _is_english(text: str) -> bool:
+    """Decide por mayoría de palabras funcionales; en empate o sin señal no es inglés."""
+    words = _WORD.findall(text.casefold())
+    english = sum(word in _ENGLISH_WORDS for word in words)
+    spanish = sum(word in _SPANISH_WORDS for word in words)
+    return english > spanish
 
 
 def build_demo_config(
@@ -135,6 +199,11 @@ def record_demo(
         if response.abstention_reason == AbstentionReason.PROVIDER_ERROR:
             raise DemoRecordingError(
                 f"Fallo de proveedor LLM al grabar el prompt '{prompt.id}'; no se publica la demo"
+            )
+        if english_claims(response):
+            raise DemoRecordingError(
+                f"Respuesta con afirmaciones en inglés al grabar el prompt '{prompt.id}'; "
+                "no se publica la demo"
             )
         responses[prompt.id] = response
     return DemoRecording(
