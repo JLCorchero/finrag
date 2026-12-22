@@ -6,7 +6,7 @@
 
 RAG sobre normativa bancaria europea y española que **solo responde cuando puede citar el artículo exacto** y **dice "No lo sé"** cuando el corpus no lo respalda. Cada afirmación lleva su cita (`[DORA · Art. 19.4]`), un verificador determinista comprueba que la cita existe en lo recuperado y la UI muestra el texto literal del artículo junto con la traza de recuperación.
 
-- **Demo:** <https://huggingface.co/spaces/JLCorchero/finrag> (ejemplos verificados instantáneos y consultas libres en vivo, ~22 s en 2 vCPU)
+- **Demo:** <https://huggingface.co/spaces/JLCorchero/finrag> (ejemplos verificados instantáneos y consultas libres en vivo, ~2 s de mediana)
 - **Ejecución local:** completa a 0 € con `docker compose` ([más abajo](#ejecución-local))
 
 ![FinRAG: Chat normativo e Inspector de Evidencia](docs/assets/finrag-demo.png)
@@ -23,7 +23,7 @@ En banca regulada, una respuesta sin fuente o inventada es peor que ninguna. Un 
 flowchart LR
     Q[Pregunta] --> E[bge-m3<br/>dense + sparse]
     E --> S[Qdrant<br/>búsqueda híbrida RRF<br/>top-10]
-    S --> R[Reranker<br/>bge-reranker-v2-m3<br/>ONNX INT8]
+    S --> R[Reranker<br/>local: bge-reranker-v2-m3 INT8<br/>demo: Cohere rerank-5-fast]
     R --> G1{max score ≥ τ?}
     G1 -- no --> A1[No lo sé<br/>sin llamar al LLM]
     G1 -- sí --> L[LLM temperature 0<br/>JSON estricto: claims + citation_ids]
@@ -33,11 +33,11 @@ flowchart LR
 ```
 
 - **Ingesta y chunking por artículo:** parser estructural del HTML/XML oficial que conserva la jerarquía (`norma`, título, capítulo, sección, artículo, apartado, URL oficial). 1.688 chunks; se indexan 1.523 (los 165 considerandos no vinculantes quedan fuera).
-- **Recuperación:** `BAAI/bge-m3` (dense + sparse) en Qdrant con fusión RRF nativa y filtros por norma; reranker cross-encoder local `BAAI/bge-reranker-v2-m3` exportado a ONNX INT8 ([ADR-004](docs/adr/ADR-004-reranker-backend-y-latencia.md)).
+- **Recuperación:** `BAAI/bge-m3` (dense + sparse) en Qdrant con fusión RRF nativa y filtros por norma; reranker cross-encoder local `BAAI/bge-reranker-v2-m3` exportado a ONNX INT8 ([ADR-004](docs/adr/ADR-004-reranker-backend-y-latencia.md)). La demo pública usa en su lugar `cohere/rerank-5-fast` vía OpenRouter, con τ propio y retención cero ([ADR-007](docs/adr/ADR-007-reranker-remoto-demo.md)).
 - **Abstención en dos capas ([ADR-003](docs/adr/ADR-003-citas-abstencion-y-evaluacion.md)):**
   - Capa 1, antes del LLM: si la mejor puntuación del reranker no supera τ (calibrado con validación cruzada solo en el split de calibración), responde "No lo sé" sin gastar una llamada.
   - Capa 2, después: el LLM devuelve solo `claims[{text, citation_ids}]`, sin texto libre. Si alguna cita no está en lo recuperado o algún claim queda sin respaldo, la respuesta se sustituye por una abstención. El campo `answer` se construye de forma determinista a partir de los claims verificados.
-- **Generación:** cadena de proveedores intercambiable (Groq `openai/gpt-oss-20b` en la demo, con Gemini y OpenRouter como alternativas), `temperature=0` y salidas estructuradas.
+- **Generación:** cadena de proveedores intercambiable (Groq `openai/gpt-oss-20b` en la demo, con el mismo modelo vía OpenRouter como respaldo; Gemini es otra alternativa), `temperature=0` y salidas estructuradas.
 - **API y UI:** FastAPI + Pydantic v2 con contrato OpenAPI congelado y tipos del frontend generados a partir de él. React + Vite + TypeScript + Tailwind + shadcn/ui en pantalla dividida: chat con citas clicables a la izquierda e **Inspector de Evidencia** a la derecha (texto literal, enlace a EUR-Lex/BOE y puntuaciones dense/sparse/RRF/reranker frente a τ), más una pestaña con el ablation study servida por el backend.
 - **Observabilidad:** spans de OpenTelemetry por etapa (`stage.retrieval`, `stage.rerank`, `stage.gate`, `stage.llm`, `stage.verifier`) visibles en Arize Phoenix local.
 
@@ -52,7 +52,8 @@ Split `test` del dataset dorado (56 casos de 80: lookup exacto, cruce multi-norm
 | Dense solo | 0,838 | 0,818 | 0,792 | N/A (no se abstiene) |
 | Híbrido dense + sparse RRF | 0,875 | 0,825 | 0,798 | N/A (no se abstiene) |
 | Híbrido + MiniLM (perfil rápido) | 0,875 | 0,817 | 0,796 | 0,757 |
-| **Híbrido + bge-reranker ONNX INT8 (servida)** | **0,925** | **0,963** | **0,902** | **0,769** |
+| Híbrido + bge-reranker ONNX INT8 (local, 0 €) | 0,925 | 0,963 | 0,902 | 0,769 |
+| **Híbrido + Cohere rerank-5-fast (demo)** | **0,938** | **0,975** | **0,928** | **0,857** |
 
 **Extremo a extremo (nivel B, juez RAGAS Claude Haiku 5.5):**
 
@@ -61,10 +62,11 @@ Split `test` del dataset dorado (56 casos de 80: lookup exacto, cruce multi-norm
 | Dense solo | 0,872 | 0,775 | 0,945 | 0,821 |
 | Híbrido RRF | 0,887 | 0,800 | 0,921 | 0,889 |
 | Híbrido + MiniLM | 0,827 | 0,663 | 0,955 | 0,762 |
-| **Híbrido + bge ONNX INT8 (servida)** | **0,847** | **0,825** | **0,907** | **0,865** |
+| Híbrido + bge ONNX INT8 (local, 0 €) | 0,847 | 0,825 | 0,907 | 0,865 |
+| **Híbrido + Cohere rerank-5-fast (demo)** | **0,849** | **0,838** | **0,912** | **0,914** |
 
-- **Impacto del reranker:** `bge-reranker` es lo que más mejora la recuperación (+5 pp de Recall@5 y +14 pp de MRR sobre el híbrido) y es el único que mantiene el Citation Recall. Con unos 20 casos de abstención, 1 caso mueve ~3 pp de Abstention F1, así que las diferencias pequeñas entre filas no son significativas.
-- **Latencia de la demo:** en HF Space `cpu-basic` (2 vCPU, 56 consultas de `test` en serie; 2 salieron de la caché del LLM porque se habían lanzado antes como prueba; [informe](eval/reports/latency_space_bge-int8_k10_20261207.json)), p50 21,9 s y p95 24,9 s, dentro del SLO (p50 ≤ 25 s, p95 ≤ 35 s). Casi todo el tiempo es la capa 1 en CPU (p50 20,8 s); el LLM aporta ~1,2 s.
+- **Impacto del reranker:** `bge-reranker` mejora mucho la recuperación (+5 pp de Recall@5 y +14 pp de MRR sobre el híbrido) sin perder Citation Recall, al contrario que MiniLM. El reranker remoto de la demo cumple los umbrales fijados antes de ver `test`; su ventaja sobre bge no es concluyente. Con unos 20 casos de abstención, 1 caso mueve ~3 pp de Abstention F1, así que las diferencias pequeñas entre filas no son significativas.
+- **Latencia de la demo:** p50 2,3 s y p95 3,6 s en un HF Space `cpu-basic` (2 vCPU, 56 consultas de `test` en serie; [informe](eval/reports/latency_space_rerank-5-fast_20261222.json)), dentro del SLO (p50 ≤ 5 s, p95 ≤ 10 s). Con bge en CPU, la precarga de modelos y el ajuste de hilos ya la habían bajado de [21,9 s](eval/reports/latency_space_bge-int8_k10_20261207.json) a [10,0 s](eval/reports/latency_space_bge-int8_paso0_20261221.json) de p50.
 
 ## Decisiones clave
 
@@ -76,6 +78,7 @@ Split `test` del dataset dorado (56 casos de 80: lookup exacto, cruce multi-norm
 | [ADR-004](docs/adr/ADR-004-reranker-backend-y-latencia.md) | bge-reranker en ONNX INT8: misma calidad que fp32 con menos latencia; regla de latencia prerregistrada |
 | [ADR-005](docs/adr/ADR-005-api-observabilidad-y-frontend-fase-5.md) | API FastAPI, contrato OpenAPI congelado, OpenTelemetry y frontend React |
 | [ADR-006](docs/adr/ADR-006-despliegue-demo-y-ci.md) | Demo en HF Spaces con tope de gasto, límite por IP, CI y ejecución local a 0 € |
+| [ADR-007](docs/adr/ADR-007-reranker-remoto-demo.md) | Reranker remoto solo para la demo, con retención cero, tope de gasto y reglas de adopción prerregistradas |
 
 ## Coste y despliegue
 
@@ -85,6 +88,7 @@ Split `test` del dataset dorado (56 casos de 80: lookup exacto, cruce multi-norm
 | Demo: Space Docker en Hugging Face (`cpu-basic`) | 0 €/mes |
 | Qdrant Cloud Free (1 GB) | 0 €/mes |
 | LLM de la demo: Groq (capa gratuita) | 0 €/mes |
+| Reranker y LLM de respaldo de la demo (OpenRouter) | ≤ 2 $/mes (tope) |
 | Evaluación: juez RAGAS Claude Haiku 5.5 (gasto puntual) | < 1 $ |
 
 La demo corre en un Space Docker de Hugging Face con límites de 4 consultas/min por IP y 150/día en total (429 con `Retry-After`), sin IPs ni consultas en los logs, sin `dangerouslySetInnerHTML`, enlaces externos restringidos a `http(s)` y escaneo de secretos con `gitleaks` sobre todo el historial. Guía completa en [`docs/DESPLIEGUE.md`](docs/DESPLIEGUE.md).
@@ -108,7 +112,7 @@ make app-build app-up           # API + UI en http://localhost:8000
 Verificación y evaluación:
 
 ```bash
-make check                                                                          # ruff, pytest (> 790 tests), deriva OpenAPI, tsc, Vitest (70 tests) y build
+make check                                                                          # ruff, pytest (> 900 tests), deriva OpenAPI, tsc, Vitest (95 tests) y build
 make eval ARGS="--split test --mode hybrid_rerank --tau-file eval/config/tau.json"  # evaluación en split test
 make ablation                                                                       # informe de ablation
 ```
@@ -117,7 +121,8 @@ La CI de GitHub Actions ejecuta `make check` y el build de la imagen en cada pus
 
 ## Limitaciones
 
-- **Latencia de ~22 s en CPU:** el reranker cross-encoder domina el tiempo. Es aceptable para una demo de consulta normativa, no para un chat interactivo; con GPU o un reranker más pequeño baja mucho, pero MiniLM perdía 16 pp de Citation Recall.
+- **La demo depende de terceros:** envía la consulta y los fragmentos a proveedores externos (Cohere vía OpenRouter, y Groq), por lo que no es apta para datos de clientes ni reproducible bit a bit. En local, el reranker es bge en CPU: unos 10 s de p50 en 2 vCPU, a cambio de no enviar datos a un reranker externo.
+- **La abstención no es infalible:** en la medición del Space, 1 de las 11 preguntas fuera de corpus (sobre el MREL) recibió una respuesta con citas reales que no contestaban a lo preguntado. El verificador comprueba que la cita existe, no que la respuesta sea pertinente.
 - **Corpus cerrado de 10 documentos:** fuera de él, el sistema se abstiene por diseño. Las versiones consolidadas y los cambios normativos posteriores no se actualizan solos.
 - **Dataset dorado pequeño:** 80 casos (56 en `test`), redactados con ayuda de LLM y revisados a mano; los intervalos de confianza son anchos, sobre todo en abstención.
 - **Juez RAGAS LLM:** Faithfulness y Answer Relevancy dependen del juez; por eso las métricas de citas y abstención, que son deterministas, pesan más en las decisiones.

@@ -34,14 +34,14 @@ Asistente RAG de cumplimiento normativo bancario con citas verificables y absten
 
 ## 5. Configuración servida (punteros, no valores)
 - Reranker por defecto y backend: `backend/src/finrag/retrieval/config.py` + ADR-004.
-- Reranker remoto de la demo (opcional; adopción condicionada a `test`): ADR-007.
+- Reranker remoto de la demo (adoptado el 2026-12-21): ADR-007 y variables del Space en `docs/DESPLIEGUE.md`.
 - τ por reranker y backend: `eval/config/tau.json` (`default`).
 - Embeddings, Qdrant y colección: `backend/src/finrag/retrieval/config.py`, `.env.example`.
 - Proveedores LLM y orden de fallback: `backend/src/finrag/generation/config.py`, ADR-001.
 
 ## 6. SLO
-- Demo (HF `cpu-basic`, 2 vCPU, medido en el propio Space): p50 ≤ 25 s · p95 ≤ 35 s de extremo a extremo (ADR-004, revisiones Fases 4 y 6).
-- Demo con reranker remoto, si se adopta: objetivo de ADR-007, D7.
+- Demo (HF `cpu-basic`, reranker remoto, medido en el propio Space): p50 ≤ 5 s · p95 ≤ 10 s de extremo a extremo (ADR-007, D7).
+- Con bge local en la misma máquina: p50 ≤ 25 s · p95 ≤ 35 s (ADR-004, revisiones Fases 4 y 6).
 - Despliegue: demo pública en vivo en un Space Docker de HF PRO (≤ 15 €/mes con tope duro) + sistema completo en
   local a 0 € con `docker compose` (ADR-006).
 - La UI muestra el progreso por etapa mientras espera (ADR-002, consecuencias).

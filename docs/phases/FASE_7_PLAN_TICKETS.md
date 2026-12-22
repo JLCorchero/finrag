@@ -305,6 +305,18 @@ T7.1 y T7.3 tocan ficheros distintos, pero se ejecutan en serie en el mismo work
 
 Entre los pasos 1 y 2, las «Cifras clave» mostrarían C1 con bge aún servido. Se hacen en la misma ventana; si R4 falla, se aplica el rollback completo del ADR.
 
+**Resultado (2026-12-22): R4 superada, sin rollback.**
+
+| 56 casos de `test` en el Space | bge, 7 dic | bge + Paso 0, 21 dic | `rerank-5-fast`, 22 dic |
+|---|---|---|---|
+| Total p50 / p95 | 21,9 s / 24,9 s | 10,0 s / 12,1 s | **2,3 s / 3,6 s** |
+| Capa 1 p50 / p95 | 20,8 s / 23,8 s | 8,9 s / 10,4 s | 1,1 s / 1,4 s |
+| LLM p50 / p95 | 1,2 s / 2,8 s | 1,0 s / 2,4 s | 1,4 s / 2,6 s |
+| `provider_error` | 1 | 12 | 0 |
+
+- **Smoke:** salud correcta, 1.523 puntos, DORA con cita, fuera de corpus abstenida, dos consultas simultáneas correctas y logs sin textos ni claves. Tras cambiar las variables, el Space volvió a responder en alrededor de 1 minuto (pasó brevemente por `RUNNING_BUILDING`).
+- **Incidencia:** 1 de 16 abstenciones esperadas falló en el Space (OOC-007, contestada por el LLM). Detalle en la revisión de ADR-007.
+
 ## 6. FinOps
 
 **Supuestos:** 3.700 tokens por consulta típica; 10.000 en el peor caso (consulta de 2.000 caracteres y chunks máximos); máximo de la demo, 150 consultas/día × 30 = 4.500 al mes.

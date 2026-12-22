@@ -1,6 +1,6 @@
 # ADR-007 — Reranker remoto opcional para la demo, con retención cero y local a 0 €
 
-- **Estado:** Aceptado (2026-12-20, decisión del usuario). Revisado el 2026-12-21: se adopta `cohere/rerank-5-fast` para la demo tras cumplir D5. La latencia en el Space (D7) está pendiente de medir.
+- **Estado:** Aceptado (2026-12-20, decisión del usuario). Revisado el 2026-12-21: se adopta `cohere/rerank-5-fast` para la demo tras cumplir D5. El SLO de D7 se cumple en el Space (2026-12-22).
 - **Decisores:** Usuario
 - **Implementación:** Fase 7 (`docs/phases/FASE_7_PLAN_TICKETS.md`)
 - **Revisa:** ADR-004 («APIs de rerank externas») y ADR-006 («Reranker por API de pago»), solo para la demo pública
@@ -56,6 +56,19 @@ Con reranker remoto: **p50 ≤ 5 s y p95 ≤ 10 s**, medido en el propio Space. 
 - **`test` (56 casos), frente a bge INT8:** Recall@5 0,938 (0,925), Abstention F1 de capa 1 0,857 (0,769), Citation Recall 0,838 (0,825), Citation Precision 0,849 (0,847), Abstention F1 extremo a extremo 0,914 (0,865), Faithfulness 0,912 (0,907) y 16 de 16 abstenciones esperadas. Son las filas A7 y B6 de `eval/reports/ABLATION.md`.
 - **Alcance de la mejora:** con 56 casos, las diferencias no demuestran que sea mejor que bge; sí que cumple los umbrales fijados de antemano.
 - **Estabilidad:** dos pasadas dan el mismo top-5 y la misma decisión del gate en todos los casos. Las puntuaciones remotas no son idénticas bit a bit (diferencia máxima de 1,3e-7).
+
+## Revisión 2026-12-22 · Latencia en el Space
+| 56 casos de `test` en el Space | bge, 7 dic | bge + Paso 0, 21 dic | `rerank-5-fast`, 22 dic |
+|---|---|---|---|
+| Total p50 / p95 | 21,9 s / 24,9 s | 10,0 s / 12,1 s | **2,3 s / 3,6 s** |
+| Capa 1 p50 / p95 | 20,8 s / 23,8 s | 8,9 s / 10,4 s | 1,1 s / 1,4 s |
+| LLM p50 / p95 | 1,2 s / 2,8 s | 1,0 s / 2,4 s | 1,4 s / 2,6 s |
+| `provider_error` | 1 | 12 | 0 |
+
+- **SLO de D7 cumplido.** Informes: `eval/reports/latency_space_bge-int8_paso0_20261221.json` y `latency_space_rerank-5-fast_20261222.json`.
+- **D6 por sí solo** baja el p50 a menos de la mitad. Sin los 12 `provider_error`, que no suman tiempo de LLM, el p50 de esa medición es de 10,4 s.
+- **LLM de respaldo:** los 12 errores fueron 429 de Groq seguidos de un 404 del respaldo antiguo. Con `openai/gpt-oss-20b` vía OpenRouter, el respaldo atendió 18 de 44 llamadas y no hubo errores.
+- **Riesgo residual:** OOC-007 (MREL, fuera de corpus) recibió una respuesta con citas reales que no contestaba a la pregunta. En la evaluación, el LLM la rechazó con los dos rerankers; ambos la dejan pasar el gate. Es variabilidad del generador, y el verificador no comprueba la pertinencia. No se ajusta τ, porque sería calibrar con `test`.
 
 ## Alternativas descartadas
 - **Mantener bge en CPU:** cumple el SLO actual, pero unos 22 s es una espera excesiva para una demo interactiva. Sigue como opción local y de rollback.
