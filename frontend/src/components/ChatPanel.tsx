@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent, type KeyboardEvent } from "react"
+import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type RefObject } from "react"
 
 import type { FinRAGResponse, QueryRequest } from "@/api/types"
 import { Button } from "@/components/ui/button"
@@ -12,6 +12,21 @@ import { NORMA_OPTIONS, normaLabel } from "@/lib/normas"
 import type { components } from "@/api/schema"
 
 type Norma = components["schemas"]["Norma"]
+
+const MODE_LABELS: Record<QueryRequest["mode"], string> = {
+  hybrid_rerank: "Híbrida + reranker",
+  hybrid: "Híbrida",
+  dense: "Solo densa",
+}
+
+function optionsSummary(normas: Norma[], mode: QueryRequest["mode"]): string {
+  const parts = ["Opciones"]
+  for (const norma of NORMA_OPTIONS) {
+    if (normas.includes(norma)) parts.push(normaLabel(norma))
+  }
+  if (mode !== "hybrid_rerank") parts.push(MODE_LABELS[mode])
+  return parts.join(" · ")
+}
 
 type ChatPanelProps = {
   state: QueryState
@@ -27,6 +42,8 @@ type ChatPanelProps = {
   onRetry: () => void
   onExample?: (example: ExamplePrompt) => void
   retryAt?: number | null
+  resultRef?: RefObject<HTMLDivElement | null>
+  announcement?: string
 }
 
 export function ChatPanel({
@@ -43,8 +60,12 @@ export function ChatPanel({
   onRetry,
   onExample,
   retryAt: retryAtOverride,
+  resultRef,
+  announcement = "",
 }: ChatPanelProps) {
   const [now, setNow] = useState(Date.now)
+  const internalResultRef = useRef<HTMLDivElement | null>(null)
+  const activeResultRef = resultRef ?? internalResultRef
   const retryAt = retryAtOverride !== undefined
     ? retryAtOverride
     : state.kind === "error" && state.error.kind === "rate_limited"
@@ -85,14 +106,20 @@ export function ChatPanel({
     onSend(example.query)
   }
 
+  const focusResultAndRetry = () => {
+    // Se enfoca antes de que "Repetir en vivo" o "Reintentar" se desmonten.
+    activeResultRef.current?.focus({ preventScroll: true })
+    onRetry()
+  }
+
   const recorded =
     (state.kind === "answered" || state.kind === "abstained") && state.recorded
       ? state.recorded
       : null
 
   return (
-    <div className="space-y-6 p-4 sm:p-6">
-      <form className="space-y-5" onSubmit={handleSubmit}>
+    <div className="space-y-5 p-4 sm:p-6">
+      <form className="space-y-4" onSubmit={handleSubmit}>
         <div>
           <label className="field-label" htmlFor="consulta">
             ¿Qué necesitas comprobar?
@@ -105,7 +132,7 @@ export function ChatPanel({
             onChange={(event) => onQueryChange(event.target.value)}
             onKeyDown={handleKeyDown}
             placeholder="Formula una pregunta sobre las normas del corpus…"
-            rows={4}
+            rows={2}
             value={query}
           />
           <div className="mt-2 flex items-center justify-between gap-3 text-xs text-[#526561]">
@@ -117,50 +144,55 @@ export function ChatPanel({
           </p>
         </div>
 
-        <fieldset>
-          <legend className="field-label">Filtrar por normativa</legend>
-          <div className="mt-2 flex flex-wrap gap-2">
-            {NORMA_OPTIONS.map((norma) => {
-              const active = normas.includes(norma)
-              return (
-                <button
-                  aria-pressed={active}
-                  className={`filter-chip ${active ? "filter-chip-active" : ""}`}
-                  key={norma}
-                  onClick={() =>
-                    onNormasChange(
-                      active ? normas.filter((item) => item !== norma) : [...normas, norma],
+        <div className="options-row">
+          <details className="options-disclosure">
+            <summary className="options-summary">{optionsSummary(normas, mode)}</summary>
+            <div className="space-y-4 pt-3">
+              <fieldset>
+                <legend className="field-label">Filtrar por normativa</legend>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {NORMA_OPTIONS.map((norma) => {
+                    const active = normas.includes(norma)
+                    return (
+                      <button
+                        aria-pressed={active}
+                        className={`filter-chip ${active ? "filter-chip-active" : ""}`}
+                        key={norma}
+                        onClick={() =>
+                          onNormasChange(
+                            active ? normas.filter((item) => item !== norma) : [...normas, norma],
+                          )
+                        }
+                        type="button"
+                      >
+                        {normaLabel(norma)}
+                      </button>
                     )
-                  }
-                  type="button"
-                >
-                  {normaLabel(norma)}
-                </button>
-              )
-            })}
-          </div>
-        </fieldset>
+                  })}
+                </div>
+              </fieldset>
 
-        <div className="flex flex-col gap-3 border-t border-[#e1e8e5] pt-4 sm:flex-row sm:items-end sm:justify-between">
-          <div className="min-w-0">
-            <label className="field-label" htmlFor="modo-recuperacion">
-              Modo de búsqueda
-            </label>
-            <select
-              className="mode-select mt-2"
-              id="modo-recuperacion"
-              onChange={(event) => onModeChange(event.target.value as QueryRequest["mode"])}
-              value={mode}
-            >
-              <option value="hybrid_rerank">Híbrida + reranker</option>
-              <option value="hybrid">Híbrida</option>
-              <option value="dense">Solo densa</option>
-            </select>
-            <p className="mt-2 max-w-md text-xs leading-5 text-[#526561]">
-              Solo la búsqueda con reranker aplica el umbral de abstención τ.
-            </p>
-          </div>
-          <Button className="min-h-11 w-full px-5 sm:w-auto" disabled={!canSubmit} type="submit">
+              <div className="min-w-0">
+                <label className="field-label" htmlFor="modo-recuperacion">
+                  Modo de búsqueda
+                </label>
+                <select
+                  className="mode-select mt-2"
+                  id="modo-recuperacion"
+                  onChange={(event) => onModeChange(event.target.value as QueryRequest["mode"])}
+                  value={mode}
+                >
+                  <option value="hybrid_rerank">{MODE_LABELS.hybrid_rerank}</option>
+                  <option value="hybrid">{MODE_LABELS.hybrid}</option>
+                  <option value="dense">{MODE_LABELS.dense}</option>
+                </select>
+                <p className="mt-2 max-w-md text-xs leading-5 text-[#526561]">
+                  Solo la búsqueda con reranker aplica el umbral de abstención τ.
+                </p>
+              </div>
+            </div>
+          </details>
+          <Button className="ml-auto min-h-11 shrink-0 px-5" disabled={!canSubmit} type="submit">
             Consultar
             <svg aria-hidden="true" className="ml-1 size-4" fill="none" viewBox="0 0 20 20">
               <path d="M4 10h12m-5-5 5 5-5 5" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.7" />
@@ -169,29 +201,12 @@ export function ChatPanel({
         </div>
       </form>
 
-      {recorded && (
-        <div className="flex flex-col gap-3 rounded-md border border-[#c7d7d0] bg-[#f3f8f5] px-3 py-3 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-sm font-medium leading-5 text-[#294441]">
-            Respuesta grabada del sistema real · {formatRecordedDate(recorded.recordedAt)}
-          </p>
-          <Button
-            className="min-h-10 shrink-0 px-3"
-            disabled={rateLimitSeconds > 0}
-            onClick={onRetry}
-            type="button"
-            variant="outline"
-          >
-            Repetir en vivo
-          </Button>
-        </div>
-      )}
-
-      <div className="border-t border-[#e1e8e5] pt-5">
+      <div className="border-t border-[#e1e8e5] pt-4">
         <h3 className="field-label">Preguntas de ejemplo</h3>
-        <div className="mt-3 flex flex-wrap gap-2">
+        <div className="example-strip mt-2">
           {EXAMPLE_PROMPTS.map((example) => (
             <button
-              className="example-prompt"
+              className="example-prompt shrink-0"
               key={example.label}
               onClick={() => useExample(example)}
               type="button"
@@ -203,13 +218,42 @@ export function ChatPanel({
         </div>
       </div>
 
-      <QueryResult
-        onCitationSelect={onCitationSelect}
-        onRetry={onRetry}
-        rateLimitSeconds={rateLimitSeconds}
-        selectedCitationId={selectedCitationId}
-        state={state}
-      />
+      <div
+        aria-label="Resultado de la consulta"
+        className="result-region space-y-3"
+        ref={activeResultRef}
+        role="region"
+        tabIndex={-1}
+      >
+        <p aria-atomic="true" aria-live="polite" className="sr-only">
+          {announcement}
+        </p>
+
+        {recorded && (
+          <div className="flex flex-col gap-3 rounded-md border border-[#c7d7d0] bg-[#f3f8f5] px-3 py-3 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-sm font-medium leading-5 text-[#294441]">
+              Respuesta grabada del sistema real · {formatRecordedDate(recorded.recordedAt)}
+            </p>
+            <Button
+              className="min-h-10 shrink-0 px-3"
+              disabled={rateLimitSeconds > 0}
+              onClick={focusResultAndRetry}
+              type="button"
+              variant="outline"
+            >
+              Repetir en vivo
+            </Button>
+          </div>
+        )}
+
+        <QueryResult
+          onCitationSelect={onCitationSelect}
+          onRetry={focusResultAndRetry}
+          rateLimitSeconds={rateLimitSeconds}
+          selectedCitationId={selectedCitationId}
+          state={state}
+        />
+      </div>
     </div>
   )
 }
@@ -260,7 +304,7 @@ function QueryResult({
   if (state.kind === "abstained") {
     const trace = state.response.retrieval_trace
     return (
-      <div className="abstention-card" role="status">
+      <div className="abstention-card">
         <div className="flex items-start gap-3">
           <svg aria-hidden="true" className="mt-0.5 size-6 shrink-0" fill="none" viewBox="0 0 24 24">
             <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="1.7" />

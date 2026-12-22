@@ -110,14 +110,10 @@ export function RetrievalTracePanel({
             Traza de evidencia
           </h3>
         </div>
-        {tau == null ? (
-          <span className="gate-note">Modo sin gate τ</span>
-        ) : (
-          <span className="gate-note">
-            <span aria-hidden="true" className="tau-swatch" />
-            τ = {formatRatio(tau)} · máximo {formatRatio(trace.max_rerank_score)}
-          </span>
-        )}
+        <span className="gate-note">
+          {tau != null && <span aria-hidden="true" className="tau-swatch" />}
+          {traceSummary(response, hideLatency)}
+        </span>
       </div>
 
       <div
@@ -159,48 +155,64 @@ export function RetrievalTracePanel({
         )}
       </div>
 
-      <div className="trace-table-wrap mt-5">
-        <table className="trace-table">
-          <caption className="sr-only">Puntuaciones de los fragmentos finales recuperados</caption>
-          <thead>
-            <tr>
-              <th scope="col">Artículo</th>
-              <th scope="col">Final</th>
-              <th scope="col">Denso</th>
-              <th scope="col">Disperso</th>
-              <th scope="col">RRF</th>
-              <th scope="col">Reranker</th>
-            </tr>
-          </thead>
-          <tbody>
-            {trace.final.map((item) => (
-              <TraceRow
-                item={item}
-                key={item.chunk.chunk_id}
-                selected={item.chunk.chunk_id === selectedChunkId}
-              />
-            ))}
-            {trace.final.length === 0 && (
+      <details className="trace-details mt-5">
+        <summary className="trace-details-summary">Ver detalle por fragmento</summary>
+        <div className="trace-table-wrap mt-3">
+          <table className="trace-table">
+            <caption className="sr-only">Puntuaciones de los fragmentos finales recuperados</caption>
+            <thead>
               <tr>
-                <td className="py-4 text-center text-[#526561]" colSpan={6}>
-                  Sin resultados
-                </td>
+                <th scope="col">Artículo</th>
+                <th scope="col">Final</th>
+                <th scope="col">Denso</th>
+                <th scope="col">Disperso</th>
+                <th scope="col">RRF</th>
+                <th scope="col">Reranker</th>
               </tr>
-            )}
-          </tbody>
-        </table>
-      </div>
+            </thead>
+            <tbody>
+              {trace.final.map((item) => (
+                <TraceRow
+                  item={item}
+                  key={item.chunk.chunk_id}
+                  selected={item.chunk.chunk_id === selectedChunkId}
+                />
+              ))}
+              {trace.final.length === 0 && (
+                <tr>
+                  <td className="py-4 text-center text-[#526561]" colSpan={6}>
+                    Sin resultados
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
 
-      {!hideLatency && (
-      <div className="latency-list" aria-label="Latencia de recuperación">
-        <span>Embeddings <b>{formatSeconds(trace.latencies.embed_ms)}</b></span>
-        <span>Búsqueda <b>{formatSeconds(trace.latencies.search_ms)}</b></span>
-        <span>Reranker <b>{formatSeconds(trace.latencies.rerank_ms)}</b></span>
-        <span>Total <b>{formatSeconds(response.latency_ms)}</b></span>
-      </div>
-      )}
+        {!hideLatency && (
+          <div className="latency-list" aria-label="Latencia de recuperación">
+            <span>Embeddings <b>{formatSeconds(trace.latencies.embed_ms)}</b></span>
+            <span>Búsqueda <b>{formatSeconds(trace.latencies.search_ms)}</b></span>
+            <span>Reranker <b>{formatSeconds(trace.latencies.rerank_ms)}</b></span>
+            <span>Total <b>{formatSeconds(response.latency_ms)}</b></span>
+          </div>
+        )}
+      </details>
     </section>
   )
+}
+
+function traceSummary(response: FinRAGResponse, hideLatency: boolean): string {
+  const { retrieval_trace: trace } = response
+  const count = trace.final.length
+  const countLabel = `${count} ${count === 1 ? "fragmento" : "fragmentos"}`
+  const gateLabel =
+    trace.tau == null
+      ? "sin gate τ"
+      : `máximo ${formatRatio(trace.max_rerank_score)} · τ ${formatRatio(trace.tau)}`
+  const parts = [countLabel, gateLabel]
+  if (!hideLatency) parts.push(formatSeconds(response.latency_ms))
+  return parts.join(" · ")
 }
 
 function TraceRow({ item, selected }: { item: RetrievedChunk; selected: boolean }) {

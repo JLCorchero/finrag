@@ -53,8 +53,12 @@ describe("primera impresión de la demo grabada", () => {
     )
     expect(screen.getByText(/Respuesta grabada del sistema real/).textContent).toMatch(/7 dic 2026/)
     // Los tiempos de la grabación no son representativos del Space: no se muestran.
-    expect(screen.queryByRole("table")).toBeNull()
-    fireEvent.click(screen.getByText("Ver detalle por fragmento"))
+    const detailSummary = screen.getByText("Ver detalle por fragmento")
+    const detail = detailSummary.closest("details") as HTMLDetailsElement
+    expect(detail).not.toBeNull()
+    expect(detail.open).toBe(false)
+    fireEvent.click(detailSummary)
+    expect(detail.open).toBe(true)
     expect(screen.queryByLabelText("Latencia de recuperación")).toBeNull()
     expect(screen.getByRole("table")).toBeTruthy()
     expect(queryCallCount(fetchImpl)).toBe(0)

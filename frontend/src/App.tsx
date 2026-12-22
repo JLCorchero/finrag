@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from "react"
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react"
 
 import { getEvalSummary } from "@/api/client"
 import type { QueryRequest } from "@/api/types"
@@ -6,6 +6,7 @@ import { ChatPanel } from "@/components/ChatPanel"
 import { EvidenceInspector } from "@/components/EvidenceInspector"
 import { MetricsView } from "@/components/MetricsView"
 import { useFinRAGQuery } from "@/hooks/useFinRAGQuery"
+import { ABSTENTION_LABELS } from "@/lib/queryState"
 import type { components } from "@/api/schema"
 import { formatRatio } from "@/lib/format"
 import { selectHeadlineMetrics } from "@/lib/headline"
@@ -37,6 +38,9 @@ export default function App({ fetchImpl }: AppProps) {
   // La vista de métricas se monta la primera vez que se muestra y luego solo se oculta.
   const [metricsVisited, setMetricsVisited] = useState(false)
   const tabRefs = useRef<Record<TabId, HTMLButtonElement | null>>({ consulta: null, metricas: null })
+  const resultRegionRef = useRef<HTMLDivElement | null>(null)
+  const [announcement, setAnnouncement] = useState("")
+  const pendingAction = useRef(false)
   const lastRequest = useRef<QueryRequest | null>(null)
   const headlineTimer = useRef<number | null>(null)
   // Cada acción del usuario (consulta o ejemplo) incrementa la secuencia; una
@@ -107,13 +111,29 @@ export default function App({ fetchImpl }: AppProps) {
     tabRefs.current[next]?.focus()
   }
 
+  useLayoutEffect(() => {
+    if (!pendingAction.current) return
+    if (state.kind === "idle" || state.kind === "loading") return
+    pendingAction.current = false
+    scrollResultIntoView(resultRegionRef.current)
+    if (state.kind === "answered") {
+      const count = state.response.citations?.length ?? 0
+      setAnnouncement(`Respuesta lista con ${count} ${count === 1 ? "cita" : "citas"}`)
+    } else if (state.kind === "abstained") {
+      setAnnouncement(`Sin respuesta: ${ABSTENTION_LABELS[state.reason]}`)
+    }
+  }, [state])
+
   const sendQuery = (text: string) => {
     actionSeq.current += 1
+    pendingAction.current = true
+    setAnnouncement("")
     cancelPendingHeadlineLoad()
     const request: QueryRequest = { query: text, filters: { normas }, mode }
     lastRequest.current = request
     setSelectedCitationId(null)
     submit(request.query, request.filters, request.mode)
+    scrollResultIntoView(resultRegionRef.current)
   }
 
   const retry = () => {
@@ -122,15 +142,23 @@ export default function App({ fetchImpl }: AppProps) {
       return
     }
     const request = lastRequest.current
-    if (request) submit(request.query, request.filters, request.mode)
+    if (request) {
+      actionSeq.current += 1
+      pendingAction.current = true
+      setAnnouncement("")
+      submit(request.query, request.filters, request.mode)
+      scrollResultIntoView(resultRegionRef.current)
+    }
   }
 
   const onExample = (example: ExamplePrompt) => {
     actionSeq.current += 1
     const seq = actionSeq.current
+    setAnnouncement("")
     void getRecordedResponse(example.id).then((recordedResponse) => {
       if (!mountedRef.current || seq !== actionSeq.current) return
       if (recordedResponse) {
+        pendingAction.current = true
         setSelectedCitationId(null)
         showRecorded(recordedResponse, RECORDED_AT)
       } else {
@@ -255,6 +283,7 @@ export default function App({ fetchImpl }: AppProps) {
             <span className="panel-index">01</span>
           </div>
           <ChatPanel
+            announcement={announcement}
             mode={mode}
             normas={normas}
             onModeChange={setMode}
@@ -264,6 +293,7 @@ export default function App({ fetchImpl }: AppProps) {
             onRetry={retry}
             onSend={sendQuery}
             query={query}
+            resultRef={resultRegionRef}
             state={state}
             selectedCitationId={selectedCitation?.citation_id ?? null}
             onCitationSelect={setSelectedCitationId}
@@ -324,4 +354,16 @@ export default function App({ fetchImpl }: AppProps) {
       </footer>
     </div>
   )
+}
+
+function scrollResultIntoView(element: HTMLElement | null): void {
+  if (!element || typeof element.scrollIntoView !== "function") return
+  const prefersReducedMotion =
+    typeof window !== "undefined" &&
+    typeof window.matchMedia === "function" &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches
+  element.scrollIntoView({
+    block: "nearest",
+    behavior: prefersReducedMotion ? "auto" : "smooth",
+  })
 }
