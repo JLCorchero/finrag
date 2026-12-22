@@ -1,5 +1,6 @@
 import type { Citation, FinRAGResponse } from "@/api/types"
 import type { components } from "@/api/schema"
+import { formatRatio, formatSeconds } from "@/lib/format"
 
 type RetrievedChunk = components["schemas"]["RetrievedChunk"]
 
@@ -114,13 +115,13 @@ export function RetrievalTracePanel({
         ) : (
           <span className="gate-note">
             <span aria-hidden="true" className="tau-swatch" />
-            τ = {formatScore(tau)} · máximo {formatScore(trace.max_rerank_score)}
+            τ = {formatRatio(tau)} · máximo {formatRatio(trace.max_rerank_score)}
           </span>
         )}
       </div>
 
       <div
-        aria-label={`Puntuaciones del reranker por fragmento${tau == null ? ", sin gate tau" : `, umbral tau ${formatScore(tau)}`}`}
+        aria-label={`Puntuaciones del reranker por fragmento${tau == null ? ", sin gate tau" : `, umbral tau ${formatRatio(tau)}`}`}
         className="score-chart mt-5"
         role="list"
       >
@@ -132,7 +133,7 @@ export function RetrievalTracePanel({
             const selected = item.chunk.chunk_id === selectedChunkId
             return (
               <div
-                aria-label={`${item.chunk.citation_label}: score ${formatScore(score)}${selected ? ", cita seleccionada" : ""}`}
+                aria-label={`${item.chunk.citation_label}: score ${formatRatio(score)}${selected ? ", cita seleccionada" : ""}`}
                 className={`score-row ${selected ? "score-row-selected" : ""}`}
                 key={item.chunk.chunk_id}
                 role="listitem"
@@ -151,7 +152,7 @@ export function RetrievalTracePanel({
                     />
                   )}
                 </div>
-                <span className="score-value">{formatScore(score)}</span>
+                <span className="score-value">{formatRatio(score)}</span>
               </div>
             )
           })
@@ -212,22 +213,14 @@ function TraceRow({ item, selected }: { item: RetrievedChunk; selected: boolean 
       <td>{formatRankScore(item.dense_rank, item.dense_score)}</td>
       <td>{formatRankScore(item.sparse_rank, item.sparse_score)}</td>
       <td>{formatRankScore(item.rrf_rank, item.rrf_score)}</td>
-      <td>{formatScore(item.rerank_score)}</td>
+      <td>{formatRatio(item.rerank_score)}</td>
     </tr>
   )
 }
 
 function formatRankScore(rank: number | null | undefined, score: number | null | undefined): string {
   if (rank == null && score == null) return "—"
-  return `${rank ?? "—"} · ${formatScore(score)}`
-}
-
-function formatScore(value: number | null | undefined): string {
-  return value == null ? "—" : value.toFixed(3)
-}
-
-function formatSeconds(value: number | null | undefined): string {
-  return value == null ? "—" : `${(value / 1000).toFixed(1)} s`
+  return `${rank ?? "—"} · ${formatRatio(score)}`
 }
 
 function clamp(value: number): number {

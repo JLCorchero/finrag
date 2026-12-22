@@ -1,9 +1,17 @@
-// Stub mínimo para la Entrega 1 (T8.3); se implementará en la Entrega 2.
+const ratioFormatter = new Intl.NumberFormat("es-ES", {
+  minimumFractionDigits: 3,
+  maximumFractionDigits: 3,
+})
 
-export function formatRatio(_value: number | null | undefined): string {
-  return ""
+const secondsFormatter = new Intl.NumberFormat("es-ES", {
+  minimumFractionDigits: 1,
+  maximumFractionDigits: 1,
+})
+
+export function formatRatio(value: number | null | undefined): string {
+  return value == null ? "—" : ratioFormatter.format(value)
 }
 
-export function formatSeconds(_ms: number | null | undefined): string {
-  return ""
+export function formatSeconds(ms: number | null | undefined): string {
+  return ms == null ? "—" : `${secondsFormatter.format(ms / 1000)} s`
 }

@@ -7,6 +7,7 @@ import { EvidenceInspector } from "@/components/EvidenceInspector"
 import { MetricsView } from "@/components/MetricsView"
 import { useFinRAGQuery } from "@/hooks/useFinRAGQuery"
 import type { components } from "@/api/schema"
+import { formatRatio } from "@/lib/format"
 import { selectHeadlineMetrics } from "@/lib/headline"
 import type { HeadlineMetrics } from "@/lib/headline"
 import { NORMA_OPTIONS } from "@/lib/normas"
@@ -181,10 +182,10 @@ export default function App({ fetchImpl }: AppProps) {
               `${NORMA_OPTIONS.length} normas oficiales`,
               headlineMetrics.recallAt5 === null
                 ? null
-                : `Recall@5 ${formatMetric(headlineMetrics.recallAt5)}`,
+                : `Recall@5 ${formatRatio(headlineMetrics.recallAt5)}`,
               headlineMetrics.abstentionF1 === null
                 ? null
-                : `Abstention F1 ${formatMetric(headlineMetrics.abstentionF1)}`,
+                : `Abstention F1 ${formatRatio(headlineMetrics.abstentionF1)}`,
               "cada cita verificada contra el texto recuperado",
             ]
               .filter((item): item is string => item !== null)
@@ -323,11 +324,4 @@ export default function App({ fetchImpl }: AppProps) {
       </footer>
     </div>
   )
-}
-
-function formatMetric(value: number): string {
-  return new Intl.NumberFormat("es-ES", {
-    minimumFractionDigits: 3,
-    maximumFractionDigits: 3,
-  }).format(value)
 }

@@ -987,38 +987,6 @@ select {
   animation: finrag-spin 1s linear infinite;
 }
 
-.stage-list {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.65rem 0.9rem;
-  margin-top: 1rem;
-  color: #61736f;
-  font-size: 0.72rem;
-}
-
-.stage-list li {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-}
-
-.stage-list [aria-current="step"] {
-  color: #174b45;
-  font-weight: 650;
-}
-
-.stage-dot {
-  width: 0.45rem;
-  height: 0.45rem;
-  flex: 0 0 auto;
-  border-radius: 50%;
-  background: #cbd8d4;
-}
-
-.stage-dot-active {
-  background: #287267;
-}
-
 .answer-card {
   background: #f6faf8;
 }

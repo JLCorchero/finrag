@@ -2,8 +2,9 @@ import { useEffect, useState, type FormEvent, type KeyboardEvent } from "react"
 
 import type { FinRAGResponse, QueryRequest } from "@/api/types"
 import { Button } from "@/components/ui/button"
-import { ABSTENTION_LABELS, LOADING_STAGES, STAGE_LABELS } from "@/lib/queryState"
+import { ABSTENTION_LABELS, SLOW_AFTER_MS } from "@/lib/queryState"
 import type { QueryState } from "@/lib/queryState"
+import { formatRatio, formatSeconds } from "@/lib/format"
 import { buildAnswerView } from "@/lib/citations"
 import { EXAMPLE_PROMPTS } from "@/lib/examples"
 import type { ExamplePrompt } from "@/lib/examples"
@@ -225,24 +226,22 @@ function QueryResult({
   if (state.kind === "idle") return null
 
   if (state.kind === "loading") {
-    const currentIndex = LOADING_STAGES.findIndex(({ stage }) => stage === state.stage)
+    const elapsedSeconds = Math.floor(Math.max(0, state.elapsedMs) / 1000)
+    const isSlow = state.elapsedMs >= SLOW_AFTER_MS
     return (
       <div aria-live="polite" className="loading-card" role="status">
         <div className="flex items-center gap-3">
           <span aria-hidden="true" className="loading-mark" />
           <div>
-            <p className="font-semibold">{STAGE_LABELS[state.stage]}</p>
-            <p className="mt-1 text-xs text-[#526561]">El progreso por etapas es estimado.</p>
+            <p className="font-semibold">Buscando y verificando la respuesta…</p>
+            {isSlow && (
+              <p className="mt-1 text-xs text-[#526561]">Está tardando más de lo habitual</p>
+            )}
+            <p aria-hidden="true" className="mt-1 text-xs tabular-nums text-[#526561]">
+              {elapsedSeconds} s
+            </p>
           </div>
         </div>
-        <ol aria-label="Etapas de la consulta" className="stage-list">
-          {LOADING_STAGES.map(({ stage }, index) => (
-            <li aria-current={index === currentIndex ? "step" : undefined} key={stage}>
-              <span aria-hidden="true" className={index <= currentIndex ? "stage-dot stage-dot-active" : "stage-dot"} />
-              {STAGE_LABELS[stage].replace("…", "")}
-            </li>
-          ))}
-        </ol>
       </div>
     )
   }
@@ -250,6 +249,7 @@ function QueryResult({
   if (state.kind === "answered") {
     return (
       <AnsweredResult
+        isRecorded={Boolean(state.recorded)}
         onCitationSelect={onCitationSelect}
         selectedCitationId={selectedCitationId}
         response={state.response}
@@ -271,7 +271,12 @@ function QueryResult({
             <p className="mt-1 text-sm leading-6">{ABSTENTION_LABELS[state.reason]}</p>
             {state.reason === "low_retrieval_score" && (
               <p className="mt-3 rounded-md bg-white/70 px-3 py-2 text-sm font-medium">
-                máximo {formatScore(trace.max_rerank_score)} &lt; τ {formatScore(trace.tau)}
+                máximo {formatRatio(trace.max_rerank_score)} &lt; τ {formatRatio(trace.tau)}
+              </p>
+            )}
+            {!state.recorded && (
+              <p className="mt-3 text-xs text-[#526561]">
+                Respondido en {formatSeconds(state.response.latency_ms)}
               </p>
             )}
           </div>
@@ -316,10 +321,12 @@ function AnsweredResult({
   response,
   selectedCitationId,
   onCitationSelect,
+  isRecorded,
 }: {
   response: FinRAGResponse
   selectedCitationId: string | null
   onCitationSelect: (id: string) => void
+  isRecorded: boolean
 }) {
   const answer = buildAnswerView(response)
   return (
@@ -357,15 +364,14 @@ function AnsweredResult({
           {answer.unresolvedIds.length} referencias no resueltas se han omitido.
         </p>
       )}
-      <p className="mt-5 border-t border-[#e1e8e5] pt-3 text-xs text-[#526561]">
-        Proveedor: {response.llm_provider ?? "—"} · Modelo: {response.llm_model ?? "—"}
-      </p>
+      <div className="mt-5 space-y-1 border-t border-[#e1e8e5] pt-3 text-xs text-[#526561]">
+        <p>
+          Proveedor: {response.llm_provider ?? "—"} · Modelo: {response.llm_model ?? "—"}
+        </p>
+        {!isRecorded && <p>Respondido en {formatSeconds(response.latency_ms)}</p>}
+      </div>
     </article>
   )
-}
-
-function formatScore(value: number | null | undefined): string {
-  return value == null ? "—" : value.toFixed(3)
 }
 
 function formatRecordedDate(value: string): string {

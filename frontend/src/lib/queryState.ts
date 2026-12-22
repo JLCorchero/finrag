@@ -1,25 +1,7 @@
 import type { ApiError } from "@/api/client"
 import type { AbstentionReason, FinRAGResponse } from "@/api/types"
 
-export type LoadingStage = "retrieval" | "rerank" | "llm" | "verifier"
-
-export const LOADING_STAGES: ReadonlyArray<{
-  stage: LoadingStage
-  fromMs: number
-  toMs: number | null
-}> = [
-  { stage: "retrieval", fromMs: 0, toMs: 3000 },
-  { stage: "rerank", fromMs: 3000, toMs: 20000 },
-  { stage: "llm", fromMs: 20000, toMs: 23000 },
-  { stage: "verifier", fromMs: 23000, toMs: null },
-]
-
-export const STAGE_LABELS: Record<LoadingStage, string> = {
-  retrieval: "Buscando en el corpus…",
-  rerank: "Reordenando candidatos…",
-  llm: "Generando respuesta…",
-  verifier: "Verificando citas…",
-}
+export const SLOW_AFTER_MS = 10_000
 
 export const ABSTENTION_LABELS: Record<AbstentionReason, string> = {
   low_retrieval_score: "No hay evidencia suficiente en el corpus (puntuación por debajo de τ)",
@@ -28,18 +10,9 @@ export const ABSTENTION_LABELS: Record<AbstentionReason, string> = {
   provider_error: "No fue posible consultar los proveedores de generación",
 }
 
-export const SLOW_AFTER_MS = 0
-
 export type QueryState =
   | { kind: "idle" }
-  | {
-      kind: "loading"
-      requestSeq: number
-      query: string
-      startedAt: number
-      elapsedMs: number
-      stage: LoadingStage
-    }
+  | { kind: "loading"; requestSeq: number; query: string; startedAt: number; elapsedMs: number }
   | { kind: "answered"; response: FinRAGResponse; recorded?: { recordedAt: string } }
   | {
       kind: "abstained"
@@ -66,13 +39,6 @@ export type QueryEvent =
 
 export const initialQueryState: QueryState = { kind: "idle" }
 
-export function stageForElapsed(elapsedMs: number): LoadingStage {
-  if (elapsedMs >= 23000) return "verifier"
-  if (elapsedMs >= 20000) return "llm"
-  if (elapsedMs >= 3000) return "rerank"
-  return "retrieval"
-}
-
 export function queryStateReducer(state: QueryState, event: QueryEvent): QueryState {
   switch (event.type) {
     case "SUBMIT": {
@@ -83,17 +49,13 @@ export function queryStateReducer(state: QueryState, event: QueryEvent): QuerySt
         requestSeq,
         query: event.query,
         startedAt: event.now,
-        elapsedMs: -1,
-        stage: "retrieval",
+        elapsedMs: 0,
       }
     }
     case "TICK": {
       if (state.kind !== "loading") return state
-      const elapsedMs = Math.max(0, event.now - state.startedAt)
-      const candidate = stageForElapsed(elapsedMs)
-      const order: LoadingStage[] = ["retrieval", "rerank", "llm", "verifier"]
-      const stage = order.indexOf(candidate) > order.indexOf(state.stage) ? candidate : state.stage
-      return stage === state.stage ? state : { ...state, stage }
+      const elapsedMs = Math.max(state.elapsedMs, event.now - state.startedAt)
+      return elapsedMs === state.elapsedMs ? state : { ...state, elapsedMs }
     }
     case "SUCCESS": {
       if (state.kind !== "loading" || event.requestSeq !== state.requestSeq) return state
