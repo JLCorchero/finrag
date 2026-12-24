@@ -54,6 +54,8 @@ COPY eval/reports/test_hybrid_rerank_max_20261203T221515Z_84690d.json eval/repor
 COPY eval/reports/test_hybrid_rerank_max_20261204T065709Z_1614ae.json eval/reports/
 COPY eval/reports/test_hybrid_rerank_max_20261205T135515Z_a9c427.json eval/reports/
 COPY eval/reports/test_hybrid_rerank_max_20261221T135211Z_838555.json eval/reports/
+COPY eval/reports/test_hybrid_rerank_max_20261223T072902Z_032883.json eval/reports/
+COPY eval/reports/test_hybrid_rerank_max_20261224T001747Z_11d36a.json eval/reports/
 
 COPY --from=frontend-build /frontend/dist/ /app/frontend/dist/
 

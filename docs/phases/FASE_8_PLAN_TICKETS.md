@@ -90,7 +90,7 @@ Un ticket = dos commits (`test` en rojo → `feat` en verde). Destino según la 
 - **CA1.** La fila servida se distingue con el texto «Servida en la demo» además del color. Usa el mismo criterio que las «Cifras clave» (una sola función).
 - **CA2.** Las notas al pie muestran su número y coincide con el superíndice.
 - **CA3.** Una columna sin ningún valor en su nivel no se muestra. Se decide por los datos, no por el nivel. La fila «pendiente» ocupa las columnas visibles. Si ninguna fila del nivel tiene informe, se muestran todas: `colSpan` nunca es 0.
-- **CA4.** Las cabeceras de latencia indican «(s)» y una nota explica que se midieron en una CPU local durante la evaluación (en el nivel B, con aciertos de caché del LLM) y que no son las de la demo en vivo. Las notas de B4 y B6 indican que usan el prompt v1; una línea del pie aclara que B7 y B8 usan v2.
+- **CA4.** Las cabeceras de latencia indican «(s)» y una nota explica que se midieron en una CPU local durante la evaluación (en el nivel B, con aciertos de caché del LLM) y que no son las de la demo en vivo. Las notas de B4 y B6 indican que usan el prompt v1; la etiqueta de B7 y B8 indica «prompt v2» (sale de la API: la vista no conoce filas concretas) y una nota de `ABLATION.md` lo explica.
 - **CA5.** El pie muestra los 12 primeros caracteres del identificador del dataset.
 
 ### T8.6b · Esqueleto de la respuesta (Orquestador; pedido por el usuario el 2026-12-22)

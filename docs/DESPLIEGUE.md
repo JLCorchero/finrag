@@ -66,7 +66,7 @@ local.
 - **`/api/health`:** `llm_primary` muestra el modelo de Gemini configurado por defecto aunque la cadena del Space empiece
   por Groq; el proveedor que responde de verdad está en `llm_active_provider`.
 - **Volver al reranker local:** borra `RERANKER_BACKEND` y `RERANKER_MODEL` en las variables del Space. Se reinicia y
-  sirve bge con τ = 0,1212; después hay que devolver la nota `Configuración servida` a A4 y B4 (ADR-007, Rollback).
+  sirve bge con τ = 0,1212; después hay que devolver la nota `Configuración servida` a A4 y B8 (ADR-007, Rollback).
 - **429 de Groq:** con varias consultas seguidas se supera la cuota gratuita y responde el respaldo de OpenRouter, que es
   de pago. En la medición del 2026-12-22 atendió 18 de 44 llamadas al LLM.
 - **Caché del LLM:** la API guarda las respuestas en `data/cache/llm` dentro del contenedor; se pierde al reiniciar el

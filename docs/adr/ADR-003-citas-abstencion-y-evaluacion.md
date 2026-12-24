@@ -170,3 +170,24 @@ capa. Comando único documentado en la Fase 4.
   4. Si no, se mantiene `v1`, se publica el resultado negativo y decide el usuario.
 - **Comparabilidad:** las filas B1–B6 se conservan con `v1`; las de `v2` se añaden como B7 (demo) y B8 (local).
 - **Límite:** 0 respuestas en inglés en 56 casos no garantiza 0 en producción. El verificador no comprueba el idioma.
+
+### Resultado (2026-12-24): se adopta `v2`
+- **`calibration` (24 casos, demo):** 0 de 16 respuestas en inglés. No hizo falta reescribir la regla.
+- **`test` (56 casos):** las dos configuraciones cumplen todos los umbrales.
+
+| | Umbral | Demo `v1` (B6) | Demo `v2`, 1.ª pasada | Demo `v2` (B7) | Local `v1` (B4) | Local `v2` (B8) |
+|---|---|---|---|---|---|---|
+| Citation Precision | ≥ 0,800 | 0,849 | 0,861 | 0,851 | 0,847 | 0,851 |
+| Citation Recall | ≥ 0,800 | 0,838 | 0,838 | 0,850 | 0,825 | 0,838 |
+| Abstention F1 | ≥ 0,835 | 0,914 | 0,865 | 0,889 | 0,865 | 0,889 |
+| Faithfulness | ≥ 0,860 | 0,912 | sin juez | 0,926 | 0,907 | 0,923 |
+| Abstenciones esperadas | 16 | 16 | 16 | 16 | 16 | 16 |
+| Respuestas en inglés | 0 | — | 0 de 35 | 0 de 36 | — | 0 de 36 |
+
+- **Ejecución:** las respuestas se generaron sin juez, por la cuota gratuita de Groq, y el juez las puntuó después desde la
+  caché. La única que se volvió a pedir fue MN-022: en la primera pasada de la demo el modelo devolvió dos veces un JSON no
+  válido, que no se guarda en caché, y en la segunda respondió. Antes de repetirla se fijó decidir con el peor resultado.
+- **Idioma:** recuento con la heurística de `finrag.demo.record` y lectura de todas las respuestas.
+- **Alcance:** con 56 casos, las diferencias entre `v1` y `v2` no son concluyentes. En la demo, `v2` se abstiene en MN-014,
+  que `v1` contestaba.
+- **Rollback:** revertir el commit del prompt y devolver las notas de B6 y B4.

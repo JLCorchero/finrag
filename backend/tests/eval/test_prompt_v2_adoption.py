@@ -25,9 +25,11 @@ def rows() -> dict[str, AblationRow]:
 
 def _report(rows: dict[str, AblationRow], fila: str) -> EvalReport:
     assert fila in rows, f"falta la fila {fila}"
-    report = rows[fila].report
-    assert report is not None, f"la fila {fila} no tiene informe FINAL"
-    return report
+    summary = rows[fila].report
+    assert summary is not None, f"la fila {fila} no tiene informe FINAL"
+    # El resumen de la API no incluye los casos: se lee el informe completo.
+    path = REPO_ROOT / "eval/reports" / f"{summary.run_id}.json"
+    return EvalReport.model_validate_json(path.read_text(encoding="utf-8"))
 
 
 def test_notes_identify_one_served_and_one_local_row_per_level(
