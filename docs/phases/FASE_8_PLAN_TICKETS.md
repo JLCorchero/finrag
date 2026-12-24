@@ -144,6 +144,7 @@ Streaming o etapas reales desde la API, cambios de τ o de reranker, el modelo d
   - Nivel A: no consume cuota de Groq. Informe aparte: ni recalibra τ ni se mezcla con `calibration` o `test`.
   - Antes de empezar: fijar la revisión del dataset, revisar que ninguna pregunta pueda responderse con nuestro corpus y fijar el criterio de aceptación.
 - **Afirmaciones trampa en el dataset dorado.** Añadir a cada caso lo que la respuesta no debe afirmar (idea del mismo dataset, campo `must_not_claim`), para detectar respuestas con citas reales pero equivocadas (OOC-007). Requiere redacción manual y una versión nueva del dataset.
+- **Versión del prompt en el informe.** Guardar `prompt_version` en `EvalReport`, para que cada informe acredite con qué prompt se generó (hallazgo de la auditoría de T8.2). Hoy «v2» solo consta en `git_sha` y en el registro de la sesión.
 
 ## 8. Riesgos
 | Riesgo | Mitigación |

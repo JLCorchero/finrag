@@ -175,7 +175,7 @@ capa. Comando único documentado en la Fase 4.
 - **`calibration` (24 casos, demo):** 0 de 16 respuestas en inglés. No hizo falta reescribir la regla.
 - **`test` (56 casos):** las dos configuraciones cumplen todos los umbrales.
 
-| | Umbral | Demo `v1` (B6) | Demo `v2`, 1.ª pasada | Demo `v2` (B7) | Local `v1` (B4) | Local `v2` (B8) |
+| | Umbral | Demo `v1` (B6) | Demo `v2`, sin MN-022 | Demo `v2` (B7) | Local `v1` (B4) | Local `v2` (B8) |
 |---|---|---|---|---|---|---|
 | Citation Precision | ≥ 0,800 | 0,849 | 0,861 | 0,851 | 0,847 | 0,851 |
 | Citation Recall | ≥ 0,800 | 0,838 | 0,838 | 0,850 | 0,825 | 0,838 |
@@ -185,9 +185,18 @@ capa. Comando único documentado en la Fase 4.
 | Respuestas en inglés | 0 | — | 0 de 35 | 0 de 36 | — | 0 de 36 |
 
 - **Ejecución:** las respuestas se generaron sin juez, por la cuota gratuita de Groq, y el juez las puntuó después desde la
-  caché. La única que se volvió a pedir fue MN-022: en la primera pasada de la demo el modelo devolvió dos veces un JSON no
-  válido, que no se guarda en caché, y en la segunda respondió. Antes de repetirla se fijó decidir con el peor resultado.
+  caché. La excepción es MN-022 en la demo, que se pidió en tres pasadas: en la primera
+  (`test_hybrid_rerank_max_20261223T070600Z_354173`, no final) Groq respondió 429 por cuota; en la segunda (`…_2a77ac`) el modelo
+  devolvió dos veces un JSON no válido, que no se guarda en caché; en la tercera, la del juez (B7), respondió. Es una
+  desviación de «una vez por configuración». La regla de decidir con el peor resultado se fijó antes de la tercera pasada, pero
+  solo consta en el registro de la sesión, no en Git. La decisión no depende de ella: contando MN-022 como 0, Faithfulness
+  sería 0,899.
 - **Idioma:** recuento con la heurística de `finrag.demo.record` y lectura de todas las respuestas.
 - **Alcance:** con 56 casos, las diferencias entre `v1` y `v2` no son concluyentes. En la demo, `v2` se abstiene en MN-014,
   que `v1` contestaba.
-- **Rollback:** revertir el commit del prompt y devolver las notas de B6 y B4.
+- **Rollback a `v1`:** revertir el commit del prompt y sus tests (`test_prompt.py` y `test_prompt_v2_adoption.py`); quitar las notas
+  de B7 y B8 y devolver «Configuración servida» a B6 y «Configuración local por defecto (0 €)» a B4; ejecutar `make ablation`;
+  actualizar el README y las menciones a «A4 y B8» de ADR-007 y `docs/DESPLIEGUE.md` (pasan a «A4 y B4»); regrabar la demo y
+  redesplegar. Con `v1`, el control de idioma de `finrag.demo` puede rechazar la grabación.
+- **Límite de trazabilidad:** los informes no registran la versión del prompt y la caché no está en Git. «v2» y el recuento de
+  idioma se apoyan en `git_sha` y en este registro.

@@ -8,6 +8,7 @@ import pytest
 
 from finrag.api.eval_summary import load_ablation_rows
 from finrag.contracts.eval import AblationRow, EvalReport
+from finrag.contracts.generation import AbstentionReason
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 SERVED = "Configuración servida"
@@ -69,3 +70,11 @@ def test_v2_row_meets_every_preregistered_threshold(
     assert report.generation.faithfulness >= 0.860
     assert report.abstention.f1 >= 0.835
     assert sum(case.abstained and case.correct_behavior for case in report.per_case) == 16
+    assert report.generator_provider == "groq"
+    assert report.llm_model == "openai/gpt-oss-20b"
+    assert report.judge_provider == "anthropic"
+    assert report.judge_llm_model == "claude-haiku-5-5"
+    assert report.deterministic_generation_failures == []
+    assert all(
+        case.abstention_reason != AbstentionReason.PROVIDER_ERROR for case in report.per_case
+    )
