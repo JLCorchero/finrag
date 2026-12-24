@@ -32,7 +32,7 @@ flowchart LR
     V -- ok --> OK[Respuesta construida<br/>desde las afirmaciones verificadas]
 ```
 
-- **Ingesta y chunking por artículo:** parser estructural del HTML/XML oficial que conserva la jerarquía (`norma`, título, capítulo, sección, artículo, apartado, URL oficial). 1.688 fragmentos (*chunks*); se indexan 1.523 (los 165 considerandos no vinculantes quedan fuera).
+- **Ingesta y división en fragmentos por artículo:** parser estructural del HTML/XML oficial que conserva la jerarquía (`norma`, título, capítulo, sección, artículo, apartado, URL oficial). 1.688 fragmentos (*chunks*); se indexan 1.523 (los 165 considerandos no vinculantes quedan fuera).
 - **Recuperación:** `BAAI/bge-m3` (dense + sparse) en Qdrant con fusión RRF nativa y filtros por norma; reranker cross-encoder local `BAAI/bge-reranker-v2-m3` exportado a ONNX INT8 ([ADR-004](docs/adr/ADR-004-reranker-backend-y-latencia.md)). La demo pública usa en su lugar `cohere/rerank-5-fast` vía OpenRouter, con τ propio y retención cero ([ADR-007](docs/adr/ADR-007-reranker-remoto-demo.md)).
 - **Abstención en dos capas ([ADR-003](docs/adr/ADR-003-citas-abstencion-y-evaluacion.md)):**
   - Capa 1, antes del LLM: si la mejor puntuación del reranker es inferior a τ (relevancia mínima exigida, calibrada con validación cruzada solo en el conjunto de calibración), responde "No lo sé" sin gastar una llamada.
@@ -131,7 +131,7 @@ make eval ARGS="--split test --mode hybrid_rerank --tau-file eval/config/tau.jso
 make ablation                                                                       # informe de ablation
 ```
 
-La CI de GitHub Actions ejecuta `make check` y el build de la imagen en cada push y PR. Cada ticket parte de una especificación (SDD) y de tests en rojo antes de la implementación (TDD), verificables en `git log`. La recuperación es determinista, τ está congelado en [`eval/config/tau.json`](eval/config/tau.json) y los informes incluyen `git_sha` y `dataset_version`.
+La CI de GitHub Actions ejecuta `make check` y el build de la imagen en cada push y PR. Cada ticket sigue un desarrollo guiado por especificaciones (SDD) y por tests (TDD), con los tests en rojo antes de la implementación, verificables en `git log`. La recuperación es determinista, τ está congelado en [`eval/config/tau.json`](eval/config/tau.json) y los informes incluyen `git_sha` y `dataset_version`.
 
 ## Limitaciones
 
