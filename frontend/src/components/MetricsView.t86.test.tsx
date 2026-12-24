@@ -103,9 +103,9 @@ beforeEach(() => {
 })
 
 describe("CA1: fila servida", () => {
-  it("con los datos publicados marca con texto visible solo A4 y B4", async () => {
+  it("con los datos publicados marca con texto visible solo A7 y B7", async () => {
     await renderView()
-    expect(markedRows()).toEqual(["A4", "B4"])
+    expect(markedRows()).toEqual(["A7", "B7"])
     for (const mark of screen.getAllByText(SERVED_MARK)) {
       expect(mark.closest(".sr-only, [hidden], [aria-hidden='true']")).toBeNull()
     }
@@ -146,7 +146,7 @@ describe("CA2: notas numeradas", () => {
 
   it("cada nota publicada muestra el número del superíndice de su fila", async () => {
     await renderView()
-    const marks = ["¹", "²", "³", "⁴", "⁵", "⁶"]
+    const marks = ["¹", "²", "³", "⁴", "⁵", "⁶", "⁷", "⁸"]
     for (const nivel of ["A", "B"] as const) {
       demoRows
         .filter((row) => row.nivel === nivel)
@@ -173,13 +173,13 @@ describe("CA3: columnas visibles", () => {
     await renderView()
     expect(metricHeaders("A")).toEqual([...RETRIEVAL, "Abstention F1", ...LATENCY])
     expect(metricHeaders("B")).toEqual(ALL_METRICS)
-    expect(valuesOf("A", "A4")).toEqual({
-      "Recall@5": "0,925",
-      MRR: "0,963",
-      "NDCG@5": "0,902",
-      "Abstention F1": "0,769",
-      "Latencia p50 (s)": "18,4",
-      "Latencia p95 (s)": "28,3",
+    expect(valuesOf("A", "A7")).toEqual({
+      "Recall@5": "0,938",
+      MRR: "0,975",
+      "NDCG@5": "0,928",
+      "Abstention F1": "0,857",
+      "Latencia p50 (s)": "1,7",
+      "Latencia p95 (s)": "4,8",
     })
   })
 
