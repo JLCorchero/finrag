@@ -102,13 +102,14 @@ sdk: docker
 app_port: 7860
 startup_duration_timeout: 30m
 pinned: false
-short_description: RAG normativo bancario con citas verificables y abstención
+short_description: Preguntas sobre normativa bancaria, con citas al artículo
 ---
 
-# FinRAG — demo
+# FinRAG: demo
 
-Asistente de cumplimiento normativo (Reglamento de IA, DORA, MiCA y circulares del Banco de España) con
-búsqueda híbrida, reranker, citas verificadas y abstención en doble capa. Demo con límite de consultas
+Pregunta sobre el Reglamento de IA, DORA, MiCA y circulares del Banco de España. Cada afirmación cita su artículo
+y, si no hay base suficiente, está diseñado para responder «No lo sé». Por dentro: búsqueda híbrida, reranker y
+comprobación automática de citas. Demo con límite de consultas
 por IP y tope diario. El código, la evaluación y la ejecución local a 0 € están en el repositorio del proyecto.
 EOF
 

@@ -47,6 +47,60 @@ const METRIC_COLUMNS: MetricColumn[] = [
   ...LATENCY_COLUMNS,
 ]
 
+const LEVEL_TITLES = {
+  A: "Nivel A: búsqueda de artículos y umbral de abstención",
+  B: "Nivel B: respuesta completa",
+} as const
+
+// Mismos nombres que las cabeceras de las tablas.
+const GLOSSARY: { term: string; definition: string }[] = [
+  {
+    term: "Recall@5",
+    definition: "proporción de los artículos esperados que aparecen entre los 5 primeros.",
+  },
+  {
+    term: "MRR",
+    definition:
+      "según la posición del primer artículo correcto: 1 si sale el primero, 0,5 si sale el segundo; se hace la media.",
+  },
+  {
+    term: "NDCG@5",
+    definition:
+      "calidad del orden de los 5 primeros: sube cuanto más arriba salen los artículos esperados.",
+  },
+  {
+    term: "Faithfulness",
+    definition:
+      "proporción de la respuesta que se apoya en el texto recuperado, según un modelo juez.",
+  },
+  {
+    term: "Answer Relevancy",
+    definition: "cuánto se ajusta la respuesta a la pregunta, según un modelo juez.",
+  },
+  {
+    term: "Citation P",
+    definition: "precisión: proporción de los artículos citados que son los esperados.",
+  },
+  {
+    term: "Citation R",
+    definition: "exhaustividad: proporción de los artículos esperados que se citan.",
+  },
+  {
+    term: "Abstention F1",
+    definition:
+      "acierto al decidir cuándo no responder: baja si se abstiene de más o si responde cuando no debe.",
+  },
+  {
+    term: "Latencia p50 (s)",
+    definition: "la mitad de las consultas tarda como mucho estos segundos.",
+  },
+  {
+    term: "Latencia p95 (s)",
+    definition: "el 95 % de las consultas tarda como mucho estos segundos.",
+  },
+  { term: "Gate τ", definition: "relevancia mínima exigida para responder." },
+]
+
 function hasValue(column: MetricColumn, reports: Report[]): boolean {
   return reports.some((report) => column.value(report) != null)
 }
@@ -91,7 +145,7 @@ function MetricsTable({ nivel, rows }: { nivel: "A" | "B"; rows: AblationRow[] }
     >
       <table className="min-w-full border-collapse text-left text-sm tabular-nums">
         <caption className="px-3 py-2 text-left text-sm font-semibold text-[#183238]">
-          Nivel {nivel}
+          {LEVEL_TITLES[nivel]}
         </caption>
         <thead className="bg-[#f3f6f4] text-xs text-[#526561]">
           <tr>
@@ -233,17 +287,37 @@ export function MetricsView({ fetchImpl }: MetricsViewProps) {
 
   return (
     <div className="space-y-6 px-5 py-5">
+      {firstFinal && (
+        <p className="max-w-4xl text-sm leading-6 text-[#294441]">
+          Comparamos varias configuraciones con las mismas {firstFinal.n_cases} preguntas de prueba
+          (ablation study). Salvo la latencia, los valores van de 0 a 1 y más alto es mejor.
+        </p>
+      )}
       {rowsA.length > 0 && <MetricsTable nivel="A" rows={rowsA} />}
       {rowsB.length > 0 && <MetricsTable nivel="B" rows={rowsB} />}
       {state.rows.length === 0 && (
         <p className="text-sm text-[#526561]">No hay filas en el resumen de evaluación.</p>
       )}
+      {state.rows.length > 0 && (
+        <section aria-labelledby="titulo-glosario">
+          <h3 className="text-sm font-semibold text-[#183238]" id="titulo-glosario">
+            Qué significa cada métrica
+          </h3>
+          <dl className="mt-2 grid gap-x-8 gap-y-2 text-xs leading-5 text-[#526561] md:grid-cols-2">
+            {GLOSSARY.map(({ term, definition }) => (
+              <div key={term}>
+                <dt className="inline font-semibold text-[#294441]">{term}</dt>:{" "}
+                <dd className="inline">{definition}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      )}
       <footer className="space-y-1 border-t border-[#e4ebe8] pt-3 text-xs text-[#526561]">
         {firstFinal && (
           <p>
-            Dataset{" "}
-            <span title={firstFinal.dataset_version}>{firstFinal.dataset_version.slice(0, 12)}</span> ·
-            split {firstFinal.split} · {firstFinal.n_cases} casos
+            Conjunto de prueba ({firstFinal.split}): {firstFinal.n_cases} casos · versión{" "}
+            <span title={firstFinal.dataset_version}>{firstFinal.dataset_version.slice(0, 12)}</span>
           </p>
         )}
         {showsLatency && (
@@ -255,7 +329,7 @@ export function MetricsView({ fetchImpl }: MetricsViewProps) {
         {showsRemoteNote && (
           <p>Las filas con reranker remoto incluyen la llamada de red al proveedor.</p>
         )}
-        <p>Fuente: eval/reports (informes FINAL)</p>
+        <p>Fuente: informes finales de eval/reports</p>
       </footer>
     </div>
   )

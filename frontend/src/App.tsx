@@ -25,7 +25,7 @@ type TabId = "consulta" | "metricas"
 
 const TABS: { id: TabId; label: string }[] = [
   { id: "consulta", label: "Consulta" },
-  { id: "metricas", label: "Métricas & Ablation" },
+  { id: "metricas", label: "Métricas" },
 ]
 
 export default function App({ fetchImpl }: AppProps) {
@@ -244,11 +244,11 @@ export default function App({ fetchImpl }: AppProps) {
               `${NORMA_OPTIONS.length} normas oficiales`,
               headlineMetrics.recallAt5 === null
                 ? null
-                : `Recall@5 ${formatRatio(headlineMetrics.recallAt5)}`,
+                : `Recall@5 ${formatRatio(headlineMetrics.recallAt5)} (artículos encontrados)`,
               headlineMetrics.abstentionF1 === null
                 ? null
-                : `Abstention F1 ${formatRatio(headlineMetrics.abstentionF1)}`,
-              "cada cita verificada contra el texto recuperado",
+                : `Abstention F1 ${formatRatio(headlineMetrics.abstentionF1)} (acierto al abstenerse)`,
+              "cada cita procede de un artículo recuperado",
             ]
               .filter((item): item is string => item !== null)
               .join(" · ")}
@@ -258,7 +258,7 @@ export default function App({ fetchImpl }: AppProps) {
             onClick={() => selectTab("metricas")}
             type="button"
           >
-            Ver métricas &amp; ablation
+            Ver métricas
           </button>
         </div>
       </section>
@@ -372,7 +372,7 @@ export default function App({ fetchImpl }: AppProps) {
               <div>
                 <p className="section-kicker">Evaluación reproducible</p>
                 <h2 className="panel-title" id="titulo-metricas">
-                  Métricas &amp; Ablation Study
+                  Métricas y comparativa
                 </h2>
               </div>
               <span className="panel-index">03</span>
@@ -384,7 +384,7 @@ export default function App({ fetchImpl }: AppProps) {
       </main>
 
       <footer className="mx-auto max-w-[90rem] px-5 pb-6 text-xs text-[#526561] sm:px-8">
-        Respuestas basadas exclusivamente en el corpus normativo indexado.
+        {`Las respuestas se generan a partir de las ${NORMA_OPTIONS.length} normas incluidas. No es asesoramiento jurídico.`}
       </footer>
     </div>
   )
