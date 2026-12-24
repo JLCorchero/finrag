@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react"
+import { fireEvent, render, screen } from "@testing-library/react"
 import { describe, expect, it, vi } from "vitest"
 
 import type { FinRAGResponse } from "@/api/types"
@@ -99,5 +99,46 @@ describe("T8.7 · C9: aviso de resumen generado", () => {
       expect(notice.compareDocumentPosition(provider) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
       view.unmount()
     }
+  })
+})
+
+describe("T8.7 · C10: ejemplo con foco visible entero en la fila", () => {
+  // jsdom no calcula cajas: la fila ocupa de x=10 a x=310 y cada caso coloca el botón.
+  const box = (left: number, right: number) => ({ left, right }) as DOMRect
+
+  it("desplaza solo la fila, lo justo, y solo con foco visible", () => {
+    renderChat({ kind: "idle" })
+    const button = screen.getByRole("button", { name: "DORA · TLPT" })
+    const strip = button.parentElement!
+    Object.defineProperty(strip, "clientWidth", { configurable: true, value: 300 })
+    Object.defineProperty(strip, "scrollLeft", { configurable: true, writable: true, value: 0 })
+    strip.getBoundingClientRect = () => box(10, 310)
+    const scrollIntoView = vi.fn()
+    button.scrollIntoView = scrollIntoView
+
+    let focusVisible = true
+    const matches = button.matches.bind(button)
+    button.matches = ((selector: string) =>
+      selector === ":focus-visible" ? focusVisible : matches(selector)) as typeof button.matches
+
+    const scrollAfterFocus = (from: number, left: number, right: number) => {
+      strip.scrollLeft = from
+      button.getBoundingClientRect = () => box(left, right)
+      fireEvent.focusIn(button)
+      return strip.scrollLeft
+    }
+
+    // Asoma por la derecha: entra entero con los 6 px del anillo.
+    expect(scrollAfterFocus(0, 250, 450)).toBe(146)
+    // Asoma por la izquierda.
+    expect(scrollAfterFocus(200, -40, 100)).toBe(144)
+    // Ya se ve entero: no se mueve.
+    expect(scrollAfterFocus(50, 40, 200)).toBe(50)
+    // Más ancho que la fila: queda alineado a la izquierda.
+    expect(scrollAfterFocus(0, 100, 500)).toBe(84)
+    // Ratón o dedo (sin foco visible): la fila no se mueve bajo la pulsación.
+    focusVisible = false
+    expect(scrollAfterFocus(0, 250, 450)).toBe(0)
+    expect(scrollIntoView).not.toHaveBeenCalled()
   })
 })
