@@ -113,6 +113,7 @@ function MetricsTable({ nivel, rows }: { nivel: "A" | "B"; rows: AblationRow[] }
             const report = row.report
             const marker = row.nota ? (
               <a
+                aria-label={`Nota ${noteNumber(row)} del nivel ${nivel}`}
                 className="text-[#287267] underline-offset-2 hover:underline"
                 href={`#nota-${nivel}-${noteNumber(row)}`}
               >
@@ -227,6 +228,8 @@ export function MetricsView({ fetchImpl }: MetricsViewProps) {
   const firstFinal = state.rows.find((row) => row.status === "final" && row.report)?.report
   const reports = reportsOf(state.rows)
   const showsLatency = LATENCY_COLUMNS.some((column) => hasValue(column, reports))
+  const showsRemoteNote =
+    showsLatency && reports.some((report) => report.reranker_backend === "openrouter")
 
   return (
     <div className="space-y-6 px-5 py-5">
@@ -248,6 +251,9 @@ export function MetricsView({ fetchImpl }: MetricsViewProps) {
             Latencias medidas en una CPU local durante la evaluación; en el nivel B incluyen aciertos
             de caché del LLM. No son las de la demo en vivo.
           </p>
+        )}
+        {showsRemoteNote && (
+          <p>Las filas con reranker remoto incluyen la llamada de red al proveedor.</p>
         )}
         <p>Fuente: eval/reports (informes FINAL)</p>
       </footer>

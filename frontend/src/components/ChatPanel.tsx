@@ -273,7 +273,7 @@ function QueryResult({
     const elapsedSeconds = Math.floor(Math.max(0, state.elapsedMs) / 1000)
     const isSlow = state.elapsedMs >= SLOW_AFTER_MS
     return (
-      <div aria-live="polite" className="loading-card" role="status">
+      <div aria-atomic="false" aria-live="polite" className="loading-card" role="status">
         <div className="flex items-center gap-3">
           <span aria-hidden="true" className="loading-mark" />
           <div>
@@ -416,6 +416,7 @@ function AnsweredResult({
         </p>
       )}
       <div className="mt-5 space-y-1 border-t border-[#e1e8e5] pt-3 text-xs text-[#526561]">
+        <p>Resumen generado: puede omitir condiciones. Consulta el artículo citado.</p>
         <p>
           Proveedor: {response.llm_provider ?? "—"} · Modelo: {response.llm_model ?? "—"}
         </p>

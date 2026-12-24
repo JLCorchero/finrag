@@ -1017,6 +1017,15 @@ select {
   padding-bottom: 0.25rem;
 }
 
+/* Hueco para el anillo de foco (3 px + 3 px), que overflow-x recortaría; el margen lo compensa. */
+@media (max-width: 639px) {
+  .example-strip {
+    margin: 0.1rem -0.4rem -0.15rem;
+    padding: 0.4rem;
+    scroll-padding-inline: 0.4rem;
+  }
+}
+
 @media (min-width: 640px) {
   .example-strip {
     flex-wrap: wrap;
@@ -1268,7 +1277,7 @@ select {
 .score-fill {
   height: 100%;
   border-radius: inherit;
-  background: #83a69c;
+  background: #5f887c;
 }
 
 .score-fill-selected {

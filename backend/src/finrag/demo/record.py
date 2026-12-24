@@ -166,7 +166,8 @@ def english_claims(response: FinRAGResponse) -> list[str]:
 
 def _is_english(text: str) -> bool:
     """Decide por mayoría de palabras funcionales; en empate o sin señal no es inglés."""
-    words = _WORD.findall(text.casefold())
+    # «IT» en mayúsculas es la sigla (tecnologías de la información), no el pronombre «it».
+    words = [word.casefold() for word in _WORD.findall(text) if word != "IT"]
     english = sum(word in _ENGLISH_WORDS for word in words)
     spanish = sum(word in _SPANISH_WORDS for word in words)
     return english > spanish
