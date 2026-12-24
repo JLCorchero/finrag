@@ -14,9 +14,9 @@ import type { components } from "@/api/schema"
 type Norma = components["schemas"]["Norma"]
 
 const MODE_LABELS: Record<QueryRequest["mode"], string> = {
-  hybrid_rerank: "Híbrida + reranker",
-  hybrid: "Híbrida",
-  dense: "Solo densa",
+  hybrid_rerank: "Completa, con reordenación (reranker)",
+  hybrid: "Híbrida: significado y palabras",
+  dense: "Solo por significado (dense)",
 }
 
 // Anillo de foco: 3 px de grosor y 3 px de separación.
@@ -149,7 +149,7 @@ export function ChatPanel({
             maxLength={2000}
             onChange={(event) => onQueryChange(event.target.value)}
             onKeyDown={handleKeyDown}
-            placeholder="Formula una pregunta sobre las normas del corpus…"
+            placeholder="Formula una pregunta sobre las normas incluidas…"
             rows={2}
             value={query}
           />
@@ -188,6 +188,9 @@ export function ChatPanel({
                     )
                   })}
                 </div>
+                <p className="mt-2 text-xs leading-5 text-[#526561]">
+                  RTS: normas técnicas de regulación. CBE: Circular del Banco de España.
+                </p>
               </fieldset>
 
               <div className="min-w-0">
@@ -205,7 +208,7 @@ export function ChatPanel({
                   <option value="dense">{MODE_LABELS.dense}</option>
                 </select>
                 <p className="mt-2 max-w-md text-xs leading-5 text-[#526561]">
-                  Solo la búsqueda con reranker aplica el umbral de abstención τ.
+                  Solo la búsqueda completa exige una relevancia mínima (τ) antes de responder.
                 </p>
               </div>
             </div>
@@ -296,7 +299,7 @@ function QueryResult({
         <div className="flex items-center gap-3">
           <span aria-hidden="true" className="loading-mark" />
           <div>
-            <p className="font-semibold">Buscando y verificando la respuesta…</p>
+            <p className="font-semibold">Buscando artículos y comprobando las citas…</p>
             {isSlow && (
               <p className="mt-1 text-xs text-[#526561]">Está tardando más de lo habitual</p>
             )}
@@ -341,7 +344,8 @@ function QueryResult({
             <p className="mt-1 text-sm leading-6">{ABSTENTION_LABELS[state.reason]}</p>
             {state.reason === "low_retrieval_score" && (
               <p className="mt-3 rounded-md bg-white/70 px-3 py-2 text-sm font-medium">
-                máximo {formatRatio(trace.max_rerank_score)} &lt; τ {formatRatio(trace.tau)}
+                Relevancia máxima: {formatRatio(trace.max_rerank_score)} · Mínimo exigido (τ):{" "}
+                {formatRatio(trace.tau)}
               </p>
             )}
             {!state.recorded && (
@@ -361,7 +365,7 @@ function QueryResult({
         <p className="font-semibold">
           {rateLimitSeconds > 0
             ? `Has alcanzado el límite de consultas. Inténtalo de nuevo en ${rateLimitSeconds} ${rateLimitSeconds === 1 ? "segundo" : "segundos"}.`
-            : "El límite de consultas ha expirado. Ya puedes enviar otra consulta."}
+            : "Ya puedes enviar otra consulta."}
         </p>
       </div>
     )
@@ -374,7 +378,7 @@ function QueryResult({
         ? "La consulta no es válida"
         : state.error.kind === "network" ||
             (state.error.kind === "unexpected" && state.error.status >= 500)
-          ? "No se pudo conectar con el servidor"
+          ? "No se ha podido obtener respuesta del servidor. Inténtalo de nuevo."
           : "No se pudo completar la consulta"
 
   return (
@@ -400,12 +404,12 @@ function AnsweredResult({
 }) {
   const answer = buildAnswerView(response)
   return (
-    <article aria-label="Respuesta verificada" className="answer-card">
+    <article aria-label="Respuesta con citas comprobadas" className="answer-card">
       <div className="answer-heading">
         <span aria-hidden="true" className="answer-check">
           ✓
         </span>
-        <h3 className="font-semibold">Respuesta respaldada</h3>
+        <h3 className="font-semibold">Respuesta con citas comprobadas</h3>
       </div>
       <div className="mt-4 space-y-4">
         {answer.segments.map((segment, index) => (
@@ -431,11 +435,13 @@ function AnsweredResult({
       </div>
       {answer.unresolvedIds.length > 0 && (
         <p className="mt-4 text-xs text-[#526561]">
-          {answer.unresolvedIds.length} referencias no resueltas se han omitido.
+          Citas omitidas por no encontrarse su artículo: {answer.unresolvedIds.length}
         </p>
       )}
       <div className="mt-5 space-y-1 border-t border-[#e1e8e5] pt-3 text-xs text-[#526561]">
-        <p>Resumen generado: puede omitir condiciones. Consulta el artículo citado.</p>
+        <p>
+          Resumen generado: puede contener errores u omitir condiciones. Consulta el artículo citado.
+        </p>
         <p>
           Proveedor: {response.llm_provider ?? "—"} · Modelo: {response.llm_model ?? "—"}
         </p>

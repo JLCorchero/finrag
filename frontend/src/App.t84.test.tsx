@@ -154,7 +154,7 @@ describe("desplazamiento, foco y anuncios en App (T8.4)", () => {
     await act(async () => {
       resolveQuery(apiResponse(answered))
     })
-    expect(await screen.findByRole("heading", { name: "Respuesta respaldada" })).toBeTruthy()
+    expect(await screen.findByRole("heading", { name: "Respuesta con citas comprobadas" })).toBeTruthy()
     expect(scrollIntoViewMock).toHaveBeenCalledTimes(2)
     expect(scrollIntoViewMock).toHaveBeenLastCalledWith({ block: "nearest", behavior: "smooth" })
     expect(getAnnouncementRegion()?.textContent).toBe("Respuesta lista con 1 cita")
@@ -173,7 +173,7 @@ describe("desplazamiento, foco y anuncios en App (T8.4)", () => {
     fireEvent.change(textarea, { target: { value: "consulta con reduced motion" } })
     fireEvent.keyDown(textarea, { key: "Enter", ctrlKey: true })
 
-    expect(await screen.findByRole("heading", { name: "Respuesta respaldada" })).toBeTruthy()
+    expect(await screen.findByRole("heading", { name: "Respuesta con citas comprobadas" })).toBeTruthy()
     expect(scrollIntoViewMock).toHaveBeenCalledWith({ block: "nearest", behavior: "auto" })
     expect(getAnnouncementRegion()?.textContent).toBe("Respuesta lista con 2 citas")
   })
@@ -208,7 +208,7 @@ describe("desplazamiento, foco y anuncios en App (T8.4)", () => {
 
     expect(focusSpy).toHaveBeenCalledWith({ preventScroll: true })
     expect(document.activeElement).toBe(resultRegion)
-    expect(await screen.findByRole("heading", { name: "Respuesta respaldada" })).toBeTruthy()
+    expect(await screen.findByRole("heading", { name: "Respuesta con citas comprobadas" })).toBeTruthy()
   })
 
   it("CA6: anuncia abstención con su motivo y vacía el anuncio al iniciar otra acción", async () => {
@@ -270,7 +270,7 @@ describe("desplazamiento, foco y anuncios en App (T8.4)", () => {
     await waitFor(() => expect(getRecordedResponseMock).toHaveBeenCalledTimes(1))
 
     // Ejemplo grabado normal: desplaza al mostrarse.
-    fireEvent.click(screen.getByRole("button", { name: "DORA · TLPT" }))
+    fireEvent.click(screen.getByRole("button", { name: "DORA · Pruebas de penetración" }))
     expect(await screen.findByText(/Respuesta grabada del sistema real/)).toBeTruthy()
     expect(scrollIntoViewMock).toHaveBeenCalledTimes(1)
 

@@ -4,8 +4,8 @@ import type { AbstentionReason, FinRAGResponse } from "@/api/types"
 export const SLOW_AFTER_MS = 10_000
 
 export const ABSTENTION_LABELS: Record<AbstentionReason, string> = {
-  low_retrieval_score: "No hay evidencia suficiente en el corpus (puntuación por debajo de τ)",
-  citation_verification_failed: "No se pudo verificar que las citas respalden la respuesta",
+  low_retrieval_score: "No he encontrado artículos lo bastante relacionados con tu pregunta en las normas incluidas",
+  citation_verification_failed: "He descartado la respuesta porque alguna afirmación no tenía una cita válida",
   llm_declined: "El modelo no pudo responder con la evidencia disponible",
   provider_error: "No fue posible consultar los proveedores de generación",
 }

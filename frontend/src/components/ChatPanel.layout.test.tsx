@@ -102,7 +102,7 @@ describe("disposición y accesibilidad del panel de chat (T8.4)", () => {
     )
     expect(details.open).toBe(false)
     expect(details.querySelector("summary")?.textContent?.trim()).toBe(
-      "Opciones · DORA · MiCA · Solo densa",
+      "Opciones · DORA · MiCA · Solo por significado (dense)",
     )
 
     rerender(
@@ -120,7 +120,7 @@ describe("disposición y accesibilidad del panel de chat (T8.4)", () => {
         state={{ kind: "idle" }}
       />,
     )
-    expect(details.querySelector("summary")?.textContent?.trim()).toBe("Opciones · Híbrida")
+    expect(details.querySelector("summary")?.textContent?.trim()).toBe("Opciones · Híbrida: significado y palabras")
   })
 
   it("CA3: el aviso de proveedores sigue visible fuera de Opciones y enlazado al textarea", () => {

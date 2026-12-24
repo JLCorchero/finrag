@@ -43,7 +43,7 @@ describe("indicador de carga y formato en ChatPanel (T8.3)", () => {
     renderChat(loadingState(2999))
 
     const status = screen.getByRole("status")
-    expect(within(status).getByText("Buscando y verificando la respuesta…")).toBeTruthy()
+    expect(within(status).getByText("Buscando artículos y comprobando las citas…")).toBeTruthy()
     expect(within(status).getByText("2 s")).toBeTruthy()
     expect(screen.queryByRole("list", { name: "Etapas de la consulta" })).toBeNull()
     expect(screen.queryByText("El progreso por etapas es estimado.")).toBeNull()
@@ -86,7 +86,7 @@ describe("indicador de carga y formato en ChatPanel (T8.3)", () => {
     renderChat(loadingState(3400))
 
     const status = screen.getByRole("status")
-    expect(within(status).getByText("Buscando y verificando la respuesta…")).toBeTruthy()
+    expect(within(status).getByText("Buscando artículos y comprobando las citas…")).toBeTruthy()
     const seconds = screen.getByText("3 s")
     expect(seconds.getAttribute("aria-hidden")).toBe("true")
   })
@@ -149,6 +149,6 @@ describe("indicador de carga y formato en ChatPanel (T8.3)", () => {
       response: abstainedLowScore,
     })
 
-    expect(screen.getByText("máximo 0,200 < τ 0,500")).toBeTruthy()
+    expect(screen.getByText("Relevancia máxima: 0,200 · Mínimo exigido (τ): 0,500")).toBeTruthy()
   })
 })

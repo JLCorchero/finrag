@@ -23,9 +23,9 @@ describe("formato numérico y traza plegada en EvidenceInspector (T8.3 CA5 / T8.
       />,
     )
 
-    expect(screen.getByText("1 fragmento · máximo 0,910 · τ 0,500 · 2,3 s")).toBeTruthy()
+    expect(screen.getByText("1 fragmento · relevancia máxima 0,910 · mínimo exigido (τ) 0,500 · 2,3 s")).toBeTruthy()
     expect(
-      screen.getByLabelText("Puntuaciones del reranker por fragmento, umbral tau 0,500"),
+      screen.getByLabelText("Relevancia de cada fragmento, mínimo exigido 0,500"),
     ).toBeTruthy()
 
     const summary = screen.getByText("Ver detalle por fragmento")
@@ -58,7 +58,7 @@ describe("formato numérico y traza plegada en EvidenceInspector (T8.3 CA5 / T8.
     const { rerender } = render(
       <EvidenceInspector citation={null} response={zero} selectedChunkId={null} />,
     )
-    expect(screen.getByText("0 fragmentos · máximo — · τ 0,500 · 2,5 s")).toBeTruthy()
+    expect(screen.getByText("0 fragmentos · relevancia máxima — · mínimo exigido (τ) 0,500 · 2,5 s")).toBeTruthy()
 
     const two = structuredClone(answered)
     two.latency_ms = 2500
@@ -70,18 +70,18 @@ describe("formato numérico y traza plegada en EvidenceInspector (T8.3 CA5 / T8.
     rerender(
       <EvidenceInspector citation={null} hideLatency response={two} selectedChunkId={null} />,
     )
-    expect(screen.getByText("2 fragmentos · máximo 0,910 · τ 0,500")).toBeTruthy()
+    expect(screen.getByText("2 fragmentos · relevancia máxima 0,910 · mínimo exigido (τ) 0,500")).toBeTruthy()
 
     const noGate = structuredClone(answered)
     noGate.latency_ms = 2500
     noGate.retrieval_trace.tau = null
     noGate.retrieval_trace.max_rerank_score = null
     rerender(<EvidenceInspector citation={null} response={noGate} selectedChunkId={null} />)
-    expect(screen.getByText("1 fragmento · sin gate τ · 2,5 s")).toBeTruthy()
+    expect(screen.getByText("1 fragmento · sin umbral mínimo (τ) · 2,5 s")).toBeTruthy()
 
     rerender(
       <EvidenceInspector citation={null} hideLatency response={noGate} selectedChunkId={null} />,
     )
-    expect(screen.getByText("1 fragmento · sin gate τ")).toBeTruthy()
+    expect(screen.getByText("1 fragmento · sin umbral mínimo (τ)")).toBeTruthy()
   })
 })

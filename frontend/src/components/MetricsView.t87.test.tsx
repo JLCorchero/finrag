@@ -30,7 +30,7 @@ async function renderView(rows: AblationRow[]) {
     async () => ({ ok: true, status: 200, json: async () => rows }) as Response,
   )
   const view = render(<MetricsView fetchImpl={fetchImpl} />)
-  await screen.findByRole("table", { name: `Nivel ${rows[0]!.nivel}` })
+  await screen.findByRole("table", { name: new RegExp(`^Nivel ${rows[0]!.nivel}:`) })
   return view
 }
 
@@ -39,7 +39,7 @@ describe("T8.7 · C1: nombre accesible de los enlaces de nota", () => {
     await renderView(demoRows)
 
     for (const nivel of ["A", "B"] as const) {
-      const table = screen.getByRole("table", { name: `Nivel ${nivel}` })
+      const table = screen.getByRole("table", { name: new RegExp(`^Nivel ${nivel}:`) })
       const link = within(table).queryByRole("link", { name: `Nota 7 del nivel ${nivel}` })
       expect(link, `falta «Nota 7 del nivel ${nivel}»`).not.toBeNull()
       expect(link!.textContent).toBe("⁷")
@@ -70,5 +70,20 @@ describe("T8.7 · C2: aviso de red para el reranker remoto", () => {
     expect(note!.tagName).toBe("P")
     expect(note!.textContent).toBe(REMOTE_NOTE)
     expect(screen.getByText(LATENCY_NOTE).textContent).toBe(LATENCY_NOTE)
+  })
+})
+
+describe("Glosario de Métricas", () => {
+  it("define por separado cada columna de las tablas, con su mismo nombre, y el gate τ", async () => {
+    await renderView(demoRows)
+
+    const headers = screen
+      .getAllByRole("columnheader")
+      .map((header) => header.textContent ?? "")
+      .filter((header) => header !== "Fila" && header !== "Configuración")
+    const terms = screen.queryAllByRole("term").map((term) => term.textContent ?? "")
+
+    expect([...terms].sort()).toEqual([...new Set([...headers, "Gate τ"])].sort())
+    expect(screen.queryAllByRole("definition")).toHaveLength(terms.length)
   })
 })

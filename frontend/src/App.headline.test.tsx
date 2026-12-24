@@ -23,7 +23,7 @@ describe("franja ejecutiva con métricas servidas", () => {
 
     const headline = await screen.findByRole("region", { name: "Cifras clave" })
     await waitFor(() => expect(headline.textContent).toContain("Recall@5 "))
-    expect(headline.textContent).toContain("cada cita verificada contra el texto recuperado")
+    expect(headline.textContent).toContain("cada cita procede de un artículo recuperado")
     expect(headline.textContent).toContain(`${NORMA_OPTIONS.length} normas oficiales`)
     expect(headline.textContent).toContain(`Recall@5 ${formatRatio(servedA.report!.retrieval.recall_at_5)}`)
     expect(headline.textContent).toContain(`Abstention F1 ${formatRatio(servedB.report!.abstention!.f1)}`)
@@ -38,10 +38,17 @@ describe("franja ejecutiva con métricas servidas", () => {
 
     const headline = await screen.findByRole("region", { name: "Cifras clave" })
     await waitFor(() => expect(fetchImpl).toHaveBeenCalled())
-    expect(headline.textContent).toContain("cada cita verificada contra el texto recuperado")
+    expect(headline.textContent).toContain("cada cita procede de un artículo recuperado")
     expect(headline.textContent).toContain(`${NORMA_OPTIONS.length} normas oficiales`)
     expect(headline.textContent).not.toMatch(/Recall@5\s+\d/)
     expect(headline.textContent).not.toMatch(/Abstention F1\s+\d/)
     await waitFor(() => expect(fetchImpl).toHaveBeenCalledTimes(1))
+  })
+
+  it("el pie toma el número de normas de NORMA_OPTIONS", () => {
+    render(<App fetchImpl={vi.fn<typeof fetch>(async () => apiResponse(demoRows))} />)
+    expect(screen.getByRole("contentinfo").textContent).toBe(
+      `Las respuestas se generan a partir de las ${NORMA_OPTIONS.length} normas incluidas. No es asesoramiento jurídico.`,
+    )
   })
 })

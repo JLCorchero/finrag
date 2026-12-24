@@ -9,7 +9,7 @@ import { readFixture } from "@/test/readFixture"
 const evalRows = readDemo<AblationRow[]>("eval_summary.json")
 const answered = readFixture<FinRAGResponse>("answered.json")
 
-const LOADING_TEXT = "Buscando y verificando la respuesta…"
+const LOADING_TEXT = "Buscando artículos y comprobando las citas…"
 
 const { getRecordedResponseMock } = vi.hoisted(() => ({
   getRecordedResponseMock: vi.fn(),
@@ -172,7 +172,7 @@ describe("T8.7 · C6: un solo anuncio por resultado", () => {
 
     fireEvent.change(textarea(), { target: { value: "¿Qué exige DORA?" } })
     fireEvent.click(submitButton())
-    expect(await screen.findByRole("heading", { name: "Respuesta respaldada" })).toBeTruthy()
+    expect(await screen.findByRole("heading", { name: "Respuesta con citas comprobadas" })).toBeTruthy()
 
     expect(announcementRegion().textContent).toBe("Respuesta lista con 2 citas")
     const inspectorTitle = document.getElementById("titulo-inspector")!
@@ -191,7 +191,7 @@ describe("T8.7 · C6: un solo anuncio por resultado", () => {
 
     fireEvent.change(textarea(), { target: { value: "¿Qué exige DORA?" } })
     fireEvent.click(submitButton())
-    expect(await screen.findByRole("heading", { name: "Respuesta respaldada" })).toBeTruthy()
+    expect(await screen.findByRole("heading", { name: "Respuesta con citas comprobadas" })).toBeTruthy()
 
     fireEvent.click(screen.getByRole("button", { name: `[${second!.label}]` }))
     expect(announcementRegion()).toBe(region)
@@ -233,7 +233,7 @@ describe("T8.7 · C7: foco tras un 429", () => {
 
     // El foco está en otro control que sigue habilitado: tampoco se mueve.
     const inExample = await sendWithFocusOnSubmit()
-    const example = screen.getByRole("button", { name: "DORA · TLPT" })
+    const example = screen.getByRole("button", { name: "DORA · Pruebas de penetración" })
     example.focus()
     await inExample.rateLimit()
     expect(document.activeElement).toBe(example)

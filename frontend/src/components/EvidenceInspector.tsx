@@ -75,7 +75,7 @@ export function EvidenceInspector({
           <div className="empty-citation">
             <h3 className="font-semibold">Sin cita seleccionada</h3>
             <p className="mt-1 text-sm leading-6 text-[#526561]">
-              Esta respuesta no incluye referencias citables. La traza de recuperación sigue disponible.
+              No hay citas que mostrar. Debajo puedes ver los fragmentos encontrados.
             </p>
           </div>
         )}
@@ -107,7 +107,7 @@ export function RetrievalTracePanel({
         <div>
           <p className="section-kicker">Recuperación</p>
           <h3 className="mt-1 text-base font-semibold" id="titulo-traza">
-            Traza de evidencia
+            Cómo se encontró
           </h3>
         </div>
         <span className="gate-note">
@@ -117,7 +117,7 @@ export function RetrievalTracePanel({
       </div>
 
       <div
-        aria-label={`Puntuaciones del reranker por fragmento${tau == null ? ", sin gate tau" : `, umbral tau ${formatRatio(tau)}`}`}
+        aria-label={`Relevancia de cada fragmento${tau == null ? ", sin umbral mínimo" : `, mínimo exigido ${formatRatio(tau)}`}`}
         className="score-chart mt-5"
         role="list"
       >
@@ -129,7 +129,7 @@ export function RetrievalTracePanel({
             const selected = item.chunk.chunk_id === selectedChunkId
             return (
               <div
-                aria-label={`${item.chunk.citation_label}: score ${formatRatio(score)}${selected ? ", cita seleccionada" : ""}`}
+                aria-label={`${item.chunk.citation_label}: relevancia ${formatRatio(score)}${selected ? ", cita seleccionada" : ""}`}
                 className={`score-row ${selected ? "score-row-selected" : ""}`}
                 key={item.chunk.chunk_id}
                 role="listitem"
@@ -163,11 +163,11 @@ export function RetrievalTracePanel({
             <thead>
               <tr>
                 <th scope="col">Artículo</th>
-                <th scope="col">Final</th>
-                <th scope="col">Denso</th>
-                <th scope="col">Disperso</th>
-                <th scope="col">RRF</th>
-                <th scope="col">Reranker</th>
+                <th scope="col">Posición</th>
+                <th scope="col">Significado</th>
+                <th scope="col">Palabras</th>
+                <th scope="col">Combinada</th>
+                <th scope="col">Relevancia</th>
               </tr>
             </thead>
             <tbody>
@@ -188,6 +188,10 @@ export function RetrievalTracePanel({
             </tbody>
           </table>
         </div>
+        <p className="mt-2 text-xs leading-5 text-[#526561]">
+          Significado (dense), Palabras (sparse) y Combinada (RRF) muestran posición y puntuación.
+          Relevancia es la puntuación del reranker.
+        </p>
 
         {!hideLatency && (
           <div className="latency-list" aria-label="Latencia de recuperación">
@@ -208,8 +212,8 @@ function traceSummary(response: FinRAGResponse, hideLatency: boolean): string {
   const countLabel = `${count} ${count === 1 ? "fragmento" : "fragmentos"}`
   const gateLabel =
     trace.tau == null
-      ? "sin gate τ"
-      : `máximo ${formatRatio(trace.max_rerank_score)} · τ ${formatRatio(trace.tau)}`
+      ? "sin umbral mínimo (τ)"
+      : `relevancia máxima ${formatRatio(trace.max_rerank_score)} · mínimo exigido (τ) ${formatRatio(trace.tau)}`
   const parts = [countLabel, gateLabel]
   if (!hideLatency) parts.push(formatSeconds(response.latency_ms))
   return parts.join(" · ")

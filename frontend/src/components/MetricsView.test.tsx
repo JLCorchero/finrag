@@ -28,19 +28,19 @@ function routedFetch(metrics: unknown, query: unknown = answered) {
 }
 
 function openMetrics() {
-  fireEvent.click(screen.getByRole("tab", { name: "Métricas & Ablation" }))
+  fireEvent.click(screen.getByRole("tab", { name: "Métricas" }))
 }
 
 async function renderMetrics(rows: unknown = evalRows) {
   const fetchImpl = fetchFor(rows)
   render(<App fetchImpl={fetchImpl} />)
   openMetrics()
-  await screen.findByRole("table", { name: "Nivel A" })
+  await screen.findByRole("table", { name: /^Nivel A:/ })
   return fetchImpl
 }
 
 function bodyRows(tableName: string): HTMLTableRowElement[] {
-  const table = screen.getByRole("table", { name: tableName })
+  const table = screen.getByRole("table", { name: new RegExp(`^${tableName}:`) })
   return Array.from(table.querySelectorAll("tbody tr"))
 }
 
@@ -48,7 +48,7 @@ function cellsOf(row: HTMLTableRowElement): string[] {
   return Array.from(row.querySelectorAll("th, td")).map((cell) => cell.textContent ?? "")
 }
 
-describe("Pestaña Métricas & Ablation (T5.7)", () => {
+describe("Pestaña Métricas (T5.7)", () => {
   it("CA1: pide /api/eval/summary una vez y no repite la petición al volver", async () => {
     const fetchImpl = await renderMetrics()
     expect(fetchImpl).toHaveBeenCalledTimes(1)
@@ -56,14 +56,14 @@ describe("Pestaña Métricas & Ablation (T5.7)", () => {
 
     fireEvent.click(screen.getByRole("tab", { name: "Consulta" }))
     openMetrics()
-    await screen.findByRole("table", { name: "Nivel A" })
+    await screen.findByRole("table", { name: /^Nivel A:/ })
     expect(fetchImpl).toHaveBeenCalledTimes(1)
   })
 
   it("CA2: una tabla con caption por nivel y una fila por AblationRow, en orden", async () => {
     await renderMetrics()
-    expect(screen.getByRole("table", { name: "Nivel A" })).toBeTruthy()
-    expect(screen.getByRole("table", { name: "Nivel B" })).toBeTruthy()
+    expect(screen.getByRole("table", { name: "Nivel A: búsqueda de artículos y umbral de abstención" })).toBeTruthy()
+    expect(screen.getByRole("table", { name: "Nivel B: respuesta completa" })).toBeTruthy()
 
     for (const nivel of ["A", "B"] as const) {
       const expected = evalRows.filter((row) => row.nivel === nivel)
@@ -144,7 +144,7 @@ describe("Pestaña Métricas & Ablation (T5.7)", () => {
     expect(alert.textContent).toContain("Servicio de métricas no disponible temporalmente")
     fireEvent.click(within(alert).getByRole("button", { name: "Reintentar" }))
 
-    await screen.findByRole("table", { name: "Nivel A" })
+    await screen.findByRole("table", { name: /^Nivel A:/ })
     expect(fetchImpl).toHaveBeenCalledTimes(2)
   })
 
@@ -154,16 +154,16 @@ describe("Pestaña Métricas & Ablation (T5.7)", () => {
     const tabs = screen.getAllByRole("tab")
     expect(tabs).toHaveLength(2)
     expect(screen.getByRole("tab", { name: "Consulta" }).getAttribute("aria-selected")).toBe("true")
-    expect(screen.getByRole("tab", { name: "Métricas & Ablation" }).getAttribute("aria-selected")).toBe(
+    expect(screen.getByRole("tab", { name: "Métricas" }).getAttribute("aria-selected")).toBe(
       "false",
     )
 
     fireEvent.keyDown(screen.getByRole("tab", { name: "Consulta" }), { key: "ArrowRight" })
-    expect(screen.getByRole("tab", { name: "Métricas & Ablation" }).getAttribute("aria-selected")).toBe(
+    expect(screen.getByRole("tab", { name: "Métricas" }).getAttribute("aria-selected")).toBe(
       "true",
     )
     expect(screen.getByRole("tabpanel").id).toBe("panel-metricas")
-    await screen.findByRole("table", { name: "Nivel A" })
+    await screen.findByRole("table", { name: /^Nivel A:/ })
   })
 
   it("CA7b: el estado de una consulta contestada sigue visible al volver a Consulta", async () => {
@@ -175,8 +175,8 @@ describe("Pestaña Métricas & Ablation (T5.7)", () => {
     await screen.findByRole("button", { name: "[DORA · Art. 19.4]" })
 
     openMetrics()
-    await screen.findByRole("table", { name: "Nivel A" })
-    fireEvent.keyDown(screen.getByRole("tab", { name: "Métricas & Ablation" }), { key: "ArrowLeft" })
+    await screen.findByRole("table", { name: /^Nivel A:/ })
+    fireEvent.keyDown(screen.getByRole("tab", { name: "Métricas" }), { key: "ArrowLeft" })
 
     expect(screen.getByRole("tab", { name: "Consulta" }).getAttribute("aria-selected")).toBe("true")
     expect(screen.getByRole("tabpanel").id).toBe("panel-consulta")
@@ -190,7 +190,7 @@ describe("Pestaña Métricas & Ablation (T5.7)", () => {
   it("P1-2: el landmark main y el skip-link siguen válidos al mostrar Métricas", async () => {
     render(<App fetchImpl={routedFetch(evalRows)} />)
     openMetrics()
-    await screen.findByRole("table", { name: "Nivel A" })
+    await screen.findByRole("table", { name: /^Nivel A:/ })
 
     expect(screen.getByRole("main")).toBeTruthy()
     const skip = screen.getByRole("link", { name: "Saltar al contenido" })

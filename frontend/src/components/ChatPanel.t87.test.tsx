@@ -10,7 +10,7 @@ const answered = readFixture<FinRAGResponse>("answered.json")
 const abstained = readFixture<FinRAGResponse>("abstained_low_retrieval_score.json")
 
 const SUMMARY_NOTICE =
-  "Resumen generado: puede omitir condiciones. Consulta el artículo citado."
+  "Resumen generado: puede contener errores u omitir condiciones. Consulta el artículo citado."
 
 function renderChat(state: QueryState) {
   return render(
@@ -88,7 +88,7 @@ describe("T8.7 · C9: aviso de resumen generado", () => {
       const notices = screen.queryAllByText(SUMMARY_NOTICE)
       expect(notices, "falta el aviso de resumen generado").toHaveLength(1)
       const notice = notices[0]!
-      const card = screen.getByRole("article", { name: "Respuesta verificada" })
+      const card = screen.getByRole("article", { name: "Respuesta con citas comprobadas" })
       expect(card.contains(notice)).toBe(true)
       expect(notice.closest('.sr-only, [hidden], [aria-hidden="true"]')).toBeNull()
       expect(notice.closest('[aria-live], [role="alert"], [role="status"]')).toBeNull()
@@ -108,7 +108,7 @@ describe("T8.7 · C10: ejemplo con foco visible entero en la fila", () => {
 
   it("desplaza solo la fila, lo justo, y solo con foco visible", () => {
     renderChat({ kind: "idle" })
-    const button = screen.getByRole("button", { name: "DORA · TLPT" })
+    const button = screen.getByRole("button", { name: "DORA · Pruebas de penetración" })
     const strip = button.parentElement!
     Object.defineProperty(strip, "clientWidth", { configurable: true, value: 300 })
     Object.defineProperty(strip, "scrollLeft", { configurable: true, writable: true, value: 0 })

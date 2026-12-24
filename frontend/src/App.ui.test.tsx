@@ -137,9 +137,9 @@ describe("UI del chat y del Inspector de Evidencia (T5.6)", () => {
     expect(await screen.findByRole("heading", { name: "No lo sé" })).toBeTruthy()
     expect(screen.getByText(ABSTENTION_LABELS[reason])).toBeTruthy()
     expect(screen.queryByRole("button", { name: /^\[.+ · Art\./ })).toBeNull()
-    expect(screen.getByRole("heading", { name: "Traza de evidencia" })).toBeTruthy()
+    expect(screen.getByRole("heading", { name: "Cómo se encontró" })).toBeTruthy()
     if (reason === "low_retrieval_score") {
-      expect(screen.getByText("máximo 0,200 < τ 0,500")).toBeTruthy()
+      expect(screen.getByText("Relevancia máxima: 0,200 · Mínimo exigido (τ): 0,500")).toBeTruthy()
     }
   })
 
@@ -150,9 +150,9 @@ describe("UI del chat y del Inspector de Evidencia (T5.6)", () => {
       target: { value: "¿Qué exige DORA?" },
     })
     fireEvent.click(screen.getByRole("button", { name: "Consultar" }))
-    expect(await screen.findByText("1 fragmento · máximo 0,910 · τ 0,500 · 0,2 s")).toBeTruthy()
-    const chart = screen.getByLabelText("Puntuaciones del reranker por fragmento, umbral tau 0,500")
-    expect(within(chart).getAllByRole("listitem", { name: /score 0,910/ })).toHaveLength(
+    expect(await screen.findByText("1 fragmento · relevancia máxima 0,910 · mínimo exigido (τ) 0,500 · 0,2 s")).toBeTruthy()
+    const chart = screen.getByLabelText("Relevancia de cada fragmento, mínimo exigido 0,500")
+    expect(within(chart).getAllByRole("listitem", { name: /relevancia 0,910/ })).toHaveLength(
       answered.retrieval_trace.final.length,
     )
     fireEvent.click(screen.getByText("Ver detalle por fragmento"))
@@ -175,7 +175,7 @@ describe("UI del chat y del Inspector de Evidencia (T5.6)", () => {
       target: { value: "consulta densa" },
     })
     fireEvent.click(screen.getByRole("button", { name: "Consultar" }))
-    expect(await screen.findByText("1 fragmento · sin gate τ · 0,2 s")).toBeTruthy()
+    expect(await screen.findByText("1 fragmento · sin umbral mínimo (τ) · 0,2 s")).toBeTruthy()
     expect(document.querySelectorAll(".tau-marker")).toHaveLength(0)
   })
 
@@ -224,7 +224,7 @@ describe("UI del chat y del Inspector de Evidencia (T5.6)", () => {
     fireEvent.change(textarea, { target: { value: "Consulta para reintentar" } })
     fireEvent.click(screen.getByRole("button", { name: "Consultar" }))
     expect(screen.getByRole("status").textContent).toContain(
-      "Buscando y verificando la respuesta…",
+      "Buscando artículos y comprobando las citas…",
     )
     rejectFirst(apiResponse({ detail: "Servicio de recuperación no disponible temporalmente" }, 503))
     expect((await screen.findByRole("alert")).textContent).toContain(
