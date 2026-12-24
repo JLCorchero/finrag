@@ -175,7 +175,7 @@ capa. Comando único documentado en la Fase 4.
 - **`calibration` (24 casos, demo):** 0 de 16 respuestas en inglés. No hizo falta reescribir la regla.
 - **`test` (56 casos):** las dos configuraciones cumplen todos los umbrales.
 
-| | Umbral | Demo `v1` (B6) | Demo `v2`, sin MN-022 | Demo `v2` (B7) | Local `v1` (B4) | Local `v2` (B8) |
+| | Umbral | Demo `v1` (B6) | Demo `v2`, MN-022 fallido | Demo `v2` (B7) | Local `v1` (B4) | Local `v2` (B8) |
 |---|---|---|---|---|---|---|
 | Citation Precision | ≥ 0,800 | 0,849 | 0,861 | 0,851 | 0,847 | 0,851 |
 | Citation Recall | ≥ 0,800 | 0,838 | 0,838 | 0,850 | 0,825 | 0,838 |
@@ -194,9 +194,10 @@ capa. Comando único documentado en la Fase 4.
 - **Idioma:** recuento con la heurística de `finrag.demo.record` y lectura de todas las respuestas.
 - **Alcance:** con 56 casos, las diferencias entre `v1` y `v2` no son concluyentes. En la demo, `v2` se abstiene en MN-014,
   que `v1` contestaba.
-- **Rollback a `v1`:** revertir el commit del prompt y sus tests (`test_prompt.py` y `test_prompt_v2_adoption.py`); quitar las notas
-  de B7 y B8 y devolver «Configuración servida» a B6 y «Configuración local por defecto (0 €)» a B4; ejecutar `make ablation`;
-  actualizar el README y las menciones a «A4 y B8» de ADR-007 y `docs/DESPLIEGUE.md` (pasan a «A4 y B4»); regrabar la demo y
+- **Rollback a `v1`:** revertir el commit del prompt y sus tests (`test_prompt.py` y `test_prompt_v2_adoption.py`) y las
+  filas esperadas en `servedRow.test.ts` y `MetricsView.t86.test.tsx`; quitar las notas de B7 y B8 y devolver
+  «Configuración servida» a B6 y «Configuración local por defecto (0 €)» a B4; ejecutar `make ablation`; actualizar el
+  README y las menciones a «A4 y B8» de ADR-007 y `docs/DESPLIEGUE.md` (pasan a «A4 y B4»); regrabar la demo y
   redesplegar. Con `v1`, el control de idioma de `finrag.demo` puede rechazar la grabación.
 - **Límite de trazabilidad:** los informes no registran la versión del prompt y la caché no está en Git. «v2» y el recuento de
   idioma se apoyan en `git_sha` y en este registro.
