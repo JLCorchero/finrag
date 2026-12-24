@@ -19,6 +19,24 @@ const MODE_LABELS: Record<QueryRequest["mode"], string> = {
   dense: "Solo densa",
 }
 
+// Anillo de foco: 3 px de grosor y 3 px de separación.
+const FOCUS_RING_PX = 6
+
+// Chrome no desplaza la fila si el ejemplo enfocado ya asoma: se ajusta solo su scrollLeft.
+// Sin foco visible (ratón o dedo) no se mueve, para no perder la pulsación.
+function revealInStrip(button: HTMLElement): void {
+  const strip = button.parentElement
+  if (!strip || !button.matches(":focus-visible")) return
+  const start = strip.getBoundingClientRect().left + strip.clientLeft
+  const end = start + strip.clientWidth
+  const box = button.getBoundingClientRect()
+  let delta = Math.max(0, box.right + FOCUS_RING_PX - end)
+  // El borde izquierdo manda: un ejemplo más ancho que la fila queda alineado a la izquierda.
+  delta = Math.min(delta, box.left - FOCUS_RING_PX - start)
+  // Se redondea alejándose de cero para no recortar el anillo por una fracción de píxel.
+  if (delta !== 0) strip.scrollLeft += delta > 0 ? Math.ceil(delta) : Math.floor(delta)
+}
+
 function optionsSummary(normas: Norma[], mode: QueryRequest["mode"]): string {
   const parts = ["Opciones"]
   for (const norma of NORMA_OPTIONS) {
@@ -209,6 +227,7 @@ export function ChatPanel({
               className="example-prompt shrink-0"
               key={example.label}
               onClick={() => useExample(example)}
+              onFocus={(event) => revealInStrip(event.currentTarget)}
               type="button"
             >
               <span>{example.label}</span>
