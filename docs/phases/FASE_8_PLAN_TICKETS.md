@@ -102,6 +102,8 @@ Un ticket = dos commits (`test` en rojo → `feat` en verde). Destino según la 
 
 ### T8.7 · Cierre
 - `make check`, escenarios de §6 en el navegador y capturas para el usuario.
+- **Correcciones de las auditorías de cierre:** nombre accesible de las notas; aclaración de latencias con reranker remoto; sigla «IT» en el detector de idioma; desplazamiento con la tarjeta de carga ya visible; un solo anuncio por resultado; foco tras un 429; contraste de las barras (≥ 3:1) y anillo de foco sin recortar en los ejemplos.
+- **Aviso junto a la respuesta (decisión del usuario, 2026-12-24):** toda respuesta contestada muestra «Resumen generado: puede omitir condiciones. Consulta el artículo citado.» La auditoría detectó que el ejemplo de prácticas prohibidas omite condiciones del art. 5.1 del Reglamento de IA (ya ocurría en la grabación anterior) y que el de MiCA omite «en cada moneda oficial». Los ejemplos se publican como se grabaron, según la regla de T8.5: el verificador comprueba que la cita existe, no que el resumen sea completo.
 - Captura nueva del README, entregable `FASE_8_ENTREGABLE.md` y auditoría en sesión limpia.
 - **G3:** merge y despliegue, solo con el visto bueno del usuario. Después, health, un ejemplo grabado y una consulta en vivo en el Space.
 

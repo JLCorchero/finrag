@@ -359,3 +359,13 @@ def test_record_demo_records_answered_response_fully_in_spanish() -> None:
     recording = _record(("prompt-valido", response))
 
     assert recording.responses == {"prompt-valido": response}
+
+
+# --- T8.7 C3: la sigla «IT» no es la palabra inglesa «it» ---------------------------------
+
+
+def test_english_claims_does_not_count_the_acronym_it_as_english() -> None:
+    assert english_claims(_answered("Proveedores IT externos")) == []
+
+    for text in ("it is required by the entity", "It is required by the entity"):
+        assert english_claims(_answered(text)) == [text]

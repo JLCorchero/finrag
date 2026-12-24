@@ -102,3 +102,12 @@ def test_published_eval_summary_matches_the_manifest() -> None:
     published = _read_json(DEMO_DIR / "eval_summary.json")
 
     assert published == TypeAdapter(list[AblationRow]).dump_python(_manifest_rows(), mode="json")
+
+
+def test_published_responses_answer_the_prompt_questions() -> None:
+    """T8.7: cada respuesta publicada corresponde a la pregunta vigente de ``prompts.json``."""
+    prompts = TypeAdapter(list[DemoPrompt]).validate_python(_read_json(DEMO_DIR / "prompts.json"))
+    recording = DemoRecording.model_validate(_read_json(DEMO_DIR / "responses.json"))
+
+    recorded = {pid: response.query for pid, response in recording.responses.items()}
+    assert recorded == {prompt.id: prompt.query for prompt in prompts}
