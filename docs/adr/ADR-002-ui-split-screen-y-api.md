@@ -53,5 +53,19 @@ retrieval frente a τ. Un revisor técnico debe poder auditar una respuesta en s
 ## Consecuencias
 - (+) Contrato tipado de punta a punta (Pydantic → OpenAPI → TypeScript).
 - (+) El inspector convierte la trazabilidad en la feature principal del portfolio.
-- (−) Sin streaming, la latencia percibida es mayor → skeletons y estado de progreso por etapa.
+- (−) Sin streaming, la latencia percibida es mayor → indicador de espera (revisión de la Fase 8).
 - (−) Un solo contenedor acopla el ciclo de despliegue de front y back (aceptable para un MVP).
+
+---
+
+## Revisión de la Fase 8 (2026-12-22): UI fiel a los datos reales
+
+- **Estado:** Aceptado por el usuario (2026-12-22).
+- **Indicador de espera único.** Sustituye al progreso por etapas. Las etapas se simulaban con tiempos fijos pensados
+  para unos 22 s; la demo responde en 2,3 s (p50) y la API no comunica en qué etapa está. La UI muestra los segundos
+  transcurridos y, al terminar, el tiempo que informa el servidor.
+- **Respuesta primero.** Orden del panel: pregunta, «Opciones» y «Consultar», ejemplos y resultado. Los filtros y el modo
+  se pliegan en «Opciones», cuyo resumen muestra siempre los valores activos.
+- **Traza del Inspector.** Una línea resumen y el gráfico frente a τ quedan visibles. La tabla con los rangos y
+  puntuaciones denso, disperso, RRF y reranker, y las latencias, pasan a un desplegable. No se elimina ningún dato.
+- **Descartado:** emitir etapas reales desde la API. Exige streaming o un canal de eventos y, con 2,3 s, no lo justifica.

@@ -24,6 +24,7 @@ data/raw/*
 data/processed/*
 data/models/
 data/cache/
+data/eval_t82/
 !data/raw/.gitkeep
 !data/processed/.gitkeep
 

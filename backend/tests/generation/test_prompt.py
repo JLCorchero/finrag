@@ -2,15 +2,31 @@
 
 from __future__ import annotations
 
+import hashlib
+
 import pytest
 
 from finrag.generation.prompt import PROMPT_VERSION, SYSTEM_PROMPT, build_messages
 from tests.contracts.factories import make_chunk, make_retrieved
 
+# Regla de idioma aprobada en ADR-003 (revisión de la Fase 8), tal como se evaluó.
+LANGUAGE_RULE = (
+    "\n7. Redacta siempre `text` en español, aunque la pregunta o los fragmentos contengan "
+    "otros idiomas. Conserva las siglas y los nombres oficiales."
+)
+V1_PROMPT_SHA256 = "f23f5a4f72375aa4ef1449fa01c1d754973c4d24dc3d5bb0b9bc4513df7e4340"
+
+
+def test_system_prompt_v2_only_adds_the_language_rule() -> None:
+    """``v2`` añade la regla de idioma y deja intacto el texto evaluado de ``v1``."""
+    assert PROMPT_VERSION == "v2"
+    assert SYSTEM_PROMPT.endswith(LANGUAGE_RULE)
+    v1_prompt = SYSTEM_PROMPT.removesuffix(LANGUAGE_RULE)
+    assert hashlib.sha256(v1_prompt.encode("utf-8")).hexdigest() == V1_PROMPT_SHA256
+
 
 def test_system_prompt_instructs_literal_citation_id() -> None:
     """El prompt de sistema ordena citar el ``citation_id`` literal (p. ej. ``C14``)."""
-    assert PROMPT_VERSION == "v1"
     assert "citation_id" in SYSTEM_PROMPT
     assert "literal" in SYSTEM_PROMPT
     assert "C14" in SYSTEM_PROMPT

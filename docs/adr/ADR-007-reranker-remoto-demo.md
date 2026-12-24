@@ -105,7 +105,7 @@ Con reranker remoto: **p50 ≤ 5 s y p95 ≤ 10 s**, medido en el propio Space. 
 
 ## Rollback
 1. **Inmediato, sin reconstruir la imagen:** eliminar `RERANKER_BACKEND` y `RERANKER_MODEL` del Space y reiniciarlo (en el despliegue se comprueba que el cambio de variables no obliga a reconstruir). Vuelve bge, cuyos pesos siguen en la imagen, con τ = 0,1212.
-2. **Completo:** devolver la nota `Configuración servida` a A4 y B4, actualizar README y SLO, y redesplegar. Hasta entonces la UI mostraría métricas de una configuración no servida.
+2. **Completo:** devolver la nota `Configuración servida` a A4 y B8 (bge con el prompt v2, vigente desde la Fase 8), actualizar README y SLO, y redesplegar. Hasta entonces la UI mostraría métricas de una configuración no servida.
 3. **Clave y *guardrail*:** pueden quedarse. Al afectar solo a FinRAG, revertirlos no exige coordinación con otros proyectos.
 4. **Si D6 causa problemas:** `PRELOAD_MODELS=0` y otros valores de hilos por entorno. El lock se revierte con `git revert`.
 5. **Disparadores:** SLO incumplido según la regla del plan, 503 repetidos, pérdida del endpoint ZDR, cambio de precio o un nivel A por debajo de los umbrales.

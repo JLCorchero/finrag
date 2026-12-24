@@ -152,3 +152,52 @@ capa. Comando único documentado en la Fase 4.
   - En la evaluación, los **fallos deterministas** del sistema se cuentan como fallo real y se declaran en `deterministic_generation_failures`. El informe puede ser FINAL.
   - Los **errores transitorios** (cuota, 5xx) impiden que el informe sea FINAL.
 - **Cuota del generador:** Groq `gpt-oss-20b` (plan gratuito) permite 200.000 tokens/día y 8.000 por minuto. Con el razonamiento, cada caso consume unos 5–6k tokens, así que la evaluación del nivel B se reparte en varios días y se reanuda desde la caché.
+
+---
+
+## Revisión de la Fase 8 (2026-12-22): respuestas en español
+
+- **Estado:** Aceptado por el usuario (2026-12-22), **antes** de ejecutar ninguna evaluación con el prompt nuevo.
+- **Problema:** el prompt `v1` no fija el idioma. En la caché local de evaluación, 18 de 164 respuestas contestadas de
+  `openai/gpt-oss-20b` (11 %) están en inglés, según un recuento por palabras funcionales.
+- **Decisión:** el prompt `v2` añade una regla: redactar siempre `text` en español y conservar siglas y nombres oficiales.
+  Las demás reglas, el verificador, τ y el reranker no cambian.
+- **Evaluación prerregistrada:**
+  1. Nivel B sobre `calibration` (24 casos), sin juez: 0 respuestas en inglés. Si falla, se admite una sola reescritura.
+  2. Nivel B sobre `test` (56 casos), una vez con la configuración de la demo y otra con la local.
+  3. Se adopta si **las dos** cumplen todo: Citation Recall ≥ 0,800, Citation Precision ≥ 0,800, Abstention F1 de extremo a
+     extremo ≥ 0,835, Faithfulness ≥ 0,860, las 16 abstenciones esperadas y 0 respuestas en inglés.
+  4. Si no, se mantiene `v1`, se publica el resultado negativo y decide el usuario.
+- **Comparabilidad:** las filas B1–B6 se conservan con `v1`; las de `v2` se añaden como B7 (demo) y B8 (local).
+- **Límite:** 0 respuestas en inglés en 56 casos no garantiza 0 en producción. El verificador no comprueba el idioma.
+
+### Resultado (2026-12-24): se adopta `v2`
+- **`calibration` (24 casos, demo):** 0 de 16 respuestas en inglés. No hizo falta reescribir la regla.
+- **`test` (56 casos):** las dos configuraciones cumplen todos los umbrales.
+
+| | Umbral | Demo `v1` (B6) | Demo `v2`, MN-022 fallido | Demo `v2` (B7) | Local `v1` (B4) | Local `v2` (B8) |
+|---|---|---|---|---|---|---|
+| Citation Precision | ≥ 0,800 | 0,849 | 0,861 | 0,851 | 0,847 | 0,851 |
+| Citation Recall | ≥ 0,800 | 0,838 | 0,838 | 0,850 | 0,825 | 0,838 |
+| Abstention F1 | ≥ 0,835 | 0,914 | 0,865 | 0,889 | 0,865 | 0,889 |
+| Faithfulness | ≥ 0,860 | 0,912 | sin juez | 0,926 | 0,907 | 0,923 |
+| Abstenciones esperadas | 16 | 16 | 16 | 16 | 16 | 16 |
+| Respuestas en inglés | 0 | — | 0 de 35 | 0 de 36 | — | 0 de 36 |
+
+- **Ejecución:** las respuestas se generaron sin juez, por la cuota gratuita de Groq, y el juez las puntuó después desde la
+  caché. La excepción es MN-022 en la demo, que se pidió en tres pasadas: en la primera
+  (`test_hybrid_rerank_max_20261223T070600Z_354173`, no final) Groq respondió 429 por cuota; en la segunda (`…_2a77ac`) el modelo
+  devolvió dos veces un JSON no válido, que no se guarda en caché; en la tercera, la del juez (B7), respondió. Es una
+  desviación de «una vez por configuración». La regla de decidir con el peor resultado se fijó antes de la tercera pasada, pero
+  solo consta en el registro de la sesión, no en Git. La decisión no depende de ella: contando MN-022 como 0, Faithfulness
+  sería 0,899.
+- **Idioma:** recuento con la heurística de `finrag.demo.record` y lectura de todas las respuestas.
+- **Alcance:** con 56 casos, las diferencias entre `v1` y `v2` no son concluyentes. En la demo, `v2` se abstiene en MN-014,
+  que `v1` contestaba.
+- **Rollback a `v1`:** revertir el commit del prompt y sus tests (`test_prompt.py` y `test_prompt_v2_adoption.py`) y las
+  filas esperadas en `servedRow.test.ts` y `MetricsView.t86.test.tsx`; quitar las notas de B7 y B8 y devolver
+  «Configuración servida» a B6 y «Configuración local por defecto (0 €)» a B4; ejecutar `make ablation`; actualizar el
+  README y las menciones a «A4 y B8» de ADR-007 y `docs/DESPLIEGUE.md` (pasan a «A4 y B4»); regrabar la demo y
+  redesplegar. Con `v1`, el control de idioma de `finrag.demo` puede rechazar la grabación.
+- **Límite de trazabilidad:** los informes no registran la versión del prompt y la caché no está en Git. «v2» y el recuento de
+  idioma se apoyan en `git_sha` y en este registro.

@@ -7,7 +7,7 @@ from collections.abc import Sequence
 
 from finrag.contracts.retrieval import RetrievedChunk
 
-PROMPT_VERSION = "v1"
+PROMPT_VERSION = "v2"
 
 # Neutraliza etiquetas de apertura/cierre de los bloques de datos sin distinguir mayúsculas.
 _DELIMITER_TAG_RE = re.compile(r"<\s*(/?)\s*(fragmento|pregunta)\b([^>]*)>", re.IGNORECASE)
@@ -26,7 +26,9 @@ SYSTEM_PROMPT = (
     "5. Si los fragmentos no respaldan una respuesta verificable, responde con "
     '`status: "abstained"` y `claims: []`.\n'
     "6. Devuelve únicamente un objeto JSON válido con `status` y `claims`, sin texto "
-    "adicional ni bloques Markdown."
+    "adicional ni bloques Markdown.\n"
+    "7. Redacta siempre `text` en español, aunque la pregunta o los fragmentos contengan "
+    "otros idiomas. Conserva las siglas y los nombres oficiales."
 )
 
 

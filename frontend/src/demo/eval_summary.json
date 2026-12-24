@@ -225,7 +225,7 @@
     "nivel": "A",
     "fila": "A4",
     "etiqueta": "Híbrido + bge-reranker-v2-m3 onnx-int8 (por defecto)",
-    "nota": "Configuración servida",
+    "nota": "Configuración local por defecto (0 €)",
     "status": "final",
     "report": {
       "run_id": "test_hybrid_rerank_max_20261203T203742Z_2922ed",
@@ -438,6 +438,80 @@
         "latency_p95_ms": {
           "low": 3533.9527760006604,
           "high": 8617.006239251168
+        }
+      },
+      "deterministic_generation_failures": []
+    }
+  },
+  {
+    "nivel": "A",
+    "fila": "A7",
+    "etiqueta": "Híbrido + Cohere rerank-5-fast (OpenRouter)",
+    "nota": "Configuración servida",
+    "status": "final",
+    "report": {
+      "run_id": "test_hybrid_rerank_max_20261221T124013Z_c15d46",
+      "created_at": "2026-12-21T12:40:13.321055Z",
+      "git_sha": "6e858d2",
+      "dataset_version": "21b4cb61a621d7f78b9fcc646d0e2ac03b778b82a8d76e90993570327bb859e54ef56fb0c438",
+      "split": "test",
+      "mode": "hybrid_rerank",
+      "tau": 0.15342724138288794,
+      "embedding_model": "BAAI/bge-m3",
+      "reranker_model": "cohere/rerank-5-fast",
+      "reranker_backend": "openrouter",
+      "llm_model": null,
+      "generator_provider": null,
+      "judge_provider": null,
+      "judge_llm_model": null,
+      "n_cases": 56,
+      "retrieval": {
+        "recall_at_5": 0.9375,
+        "mrr": 0.975,
+        "ndcg_at_5": 0.928168504772153
+      },
+      "generation": null,
+      "abstention": {
+        "precision": 1.0,
+        "recall": 0.75,
+        "f1": 0.8571428571428571
+      },
+      "latency": {
+        "p50_ms": 1702.1516710010474,
+        "p95_ms": 4804.900609249671
+      },
+      "confidence_intervals": {
+        "recall_at_5": {
+          "low": 0.8875,
+          "high": 0.9875
+        },
+        "mrr": {
+          "low": 0.9375,
+          "high": 1.0
+        },
+        "ndcg_at_5": {
+          "low": 0.8762768605845889,
+          "high": 0.9699379216684166
+        },
+        "citation_recall": {
+          "low": 0.0,
+          "high": 0.0
+        },
+        "citation_precision": {
+          "low": 0.0,
+          "high": 0.0
+        },
+        "abstention_f1": {
+          "low": 0.6666666666666666,
+          "high": 0.9714285714285714
+        },
+        "latency_p50_ms": {
+          "low": 1543.8949960007449,
+          "high": 1841.881120774542
+        },
+        "latency_p95_ms": {
+          "low": 3520.6107310651573,
+          "high": 11307.523151244823
         }
       },
       "deterministic_generation_failures": []
@@ -707,8 +781,8 @@
   {
     "nivel": "B",
     "fila": "B4",
-    "etiqueta": "Híbrido + bge onnx-int8 (por defecto)",
-    "nota": "Configuración servida",
+    "etiqueta": "Híbrido + bge onnx-int8",
+    "nota": "Prompt v1 (hasta la Fase 7)",
     "status": "final",
     "report": {
       "run_id": "test_hybrid_rerank_max_20261204T065709Z_1614ae",
@@ -873,6 +947,267 @@
         "latency_p95_ms": {
           "low": 39150.02774690247,
           "high": 65500.580290999096
+        }
+      },
+      "deterministic_generation_failures": []
+    }
+  },
+  {
+    "nivel": "B",
+    "fila": "B6",
+    "etiqueta": "Híbrido + Cohere rerank-5-fast (OpenRouter)",
+    "nota": "Prompt v1 (hasta la Fase 7)",
+    "status": "final",
+    "report": {
+      "run_id": "test_hybrid_rerank_max_20261221T135211Z_838555",
+      "created_at": "2026-12-21T13:52:11.442132Z",
+      "git_sha": "6e858d2",
+      "dataset_version": "21b4cb61a621d7f78b9fcc646d0e2ac03b778b82a8d76e90993570327bb859e54ef56fb0c438",
+      "split": "test",
+      "mode": "hybrid_rerank",
+      "tau": 0.15342724138288794,
+      "embedding_model": "BAAI/bge-m3",
+      "reranker_model": "cohere/rerank-5-fast",
+      "reranker_backend": "openrouter",
+      "llm_model": "openai/gpt-oss-20b",
+      "generator_provider": "groq",
+      "judge_provider": "anthropic",
+      "judge_llm_model": "claude-haiku-5-5",
+      "n_cases": 56,
+      "retrieval": {
+        "recall_at_5": 0.9375,
+        "mrr": 0.975,
+        "ndcg_at_5": 0.928168504772153
+      },
+      "generation": {
+        "faithfulness": 0.9119809042222836,
+        "answer_relevancy": 0.7440492884303399,
+        "citation_precision": 0.8486486486486486,
+        "citation_recall": 0.8375
+      },
+      "abstention": {
+        "precision": 0.8421052631578947,
+        "recall": 1.0,
+        "f1": 0.9142857142857143
+      },
+      "latency": {
+        "p50_ms": 3878.1949559925124,
+        "p95_ms": 7716.440508254891
+      },
+      "confidence_intervals": {
+        "recall_at_5": {
+          "low": 0.8875,
+          "high": 0.9875
+        },
+        "mrr": {
+          "low": 0.9375,
+          "high": 1.0
+        },
+        "ndcg_at_5": {
+          "low": 0.8762768605845889,
+          "high": 0.9699379216684166
+        },
+        "citation_recall": {
+          "low": 0.7496875000000003,
+          "high": 0.925
+        },
+        "citation_precision": {
+          "low": 0.7585472972972973,
+          "high": 0.9256756756756757
+        },
+        "faithfulness": {
+          "low": 0.8690024781835126,
+          "high": 0.9505197554982037
+        },
+        "answer_relevancy": {
+          "low": 0.707919314004786,
+          "high": 0.7816855395352476
+        },
+        "abstention_f1": {
+          "low": 0.8,
+          "high": 1.0
+        },
+        "latency_p50_ms": {
+          "low": 3344.3956350020017,
+          "high": 4516.76036149729
+        },
+        "latency_p95_ms": {
+          "low": 6506.027546003679,
+          "high": 9160.054943497016
+        }
+      },
+      "deterministic_generation_failures": []
+    }
+  },
+  {
+    "nivel": "B",
+    "fila": "B7",
+    "etiqueta": "Híbrido + Cohere rerank-5-fast (OpenRouter), prompt v2",
+    "nota": "Configuración servida",
+    "status": "final",
+    "report": {
+      "run_id": "test_hybrid_rerank_max_20261223T072902Z_032883",
+      "created_at": "2026-12-23T07:29:02.129536Z",
+      "git_sha": "ea41130",
+      "dataset_version": "21b4cb61a621d7f78b9fcc646d0e2ac03b778b82a8d76e90993570327bb859e54ef56fb0c438",
+      "split": "test",
+      "mode": "hybrid_rerank",
+      "tau": 0.15342724138288794,
+      "embedding_model": "BAAI/bge-m3",
+      "reranker_model": "cohere/rerank-5-fast",
+      "reranker_backend": "openrouter",
+      "llm_model": "openai/gpt-oss-20b",
+      "generator_provider": "groq",
+      "judge_provider": "anthropic",
+      "judge_llm_model": "claude-haiku-5-5",
+      "n_cases": 56,
+      "retrieval": {
+        "recall_at_5": 0.9375,
+        "mrr": 0.975,
+        "ndcg_at_5": 0.928168504772153
+      },
+      "generation": {
+        "faithfulness": 0.9255477728240251,
+        "answer_relevancy": 0.7454415788718641,
+        "citation_precision": 0.8513888888888889,
+        "citation_recall": 0.85
+      },
+      "abstention": {
+        "precision": 0.8,
+        "recall": 1.0,
+        "f1": 0.888888888888889
+      },
+      "latency": {
+        "p50_ms": 2137.938669002324,
+        "p95_ms": 12097.197030256211
+      },
+      "confidence_intervals": {
+        "recall_at_5": {
+          "low": 0.8875,
+          "high": 0.9875
+        },
+        "mrr": {
+          "low": 0.9375,
+          "high": 1.0
+        },
+        "ndcg_at_5": {
+          "low": 0.8762768605845889,
+          "high": 0.9699379216684166
+        },
+        "citation_recall": {
+          "low": 0.75,
+          "high": 0.95
+        },
+        "citation_precision": {
+          "low": 0.7675578703703704,
+          "high": 0.927789351851852
+        },
+        "faithfulness": {
+          "low": 0.8514534485911297,
+          "high": 0.9834298209459506
+        },
+        "answer_relevancy": {
+          "low": 0.7027529719173407,
+          "high": 0.7874396081256235
+        },
+        "abstention_f1": {
+          "low": 0.75,
+          "high": 0.9756381168462847
+        },
+        "latency_p50_ms": {
+          "low": 1648.918971506646,
+          "high": 3557.5621820025844
+        },
+        "latency_p95_ms": {
+          "low": 9409.964599501109,
+          "high": 19274.891543249396
+        }
+      },
+      "deterministic_generation_failures": []
+    }
+  },
+  {
+    "nivel": "B",
+    "fila": "B8",
+    "etiqueta": "Híbrido + bge onnx-int8 (por defecto), prompt v2",
+    "nota": "Configuración local por defecto (0 €)",
+    "status": "final",
+    "report": {
+      "run_id": "test_hybrid_rerank_max_20261224T001747Z_11d36a",
+      "created_at": "2026-12-24T00:17:47.834661Z",
+      "git_sha": "ea41130",
+      "dataset_version": "21b4cb61a621d7f78b9fcc646d0e2ac03b778b82a8d76e90993570327bb859e54ef56fb0c438",
+      "split": "test",
+      "mode": "hybrid_rerank",
+      "tau": 0.12124303213975837,
+      "embedding_model": "BAAI/bge-m3",
+      "reranker_model": "BAAI/bge-reranker-v2-m3",
+      "reranker_backend": "onnx-int8",
+      "llm_model": "openai/gpt-oss-20b",
+      "generator_provider": "groq",
+      "judge_provider": "anthropic",
+      "judge_llm_model": "claude-haiku-5-5",
+      "n_cases": 56,
+      "retrieval": {
+        "recall_at_5": 0.925,
+        "mrr": 0.9625,
+        "ndcg_at_5": 0.9021316353856946
+      },
+      "generation": {
+        "faithfulness": 0.9230474789283374,
+        "answer_relevancy": 0.7499739543987208,
+        "citation_precision": 0.8509259259259259,
+        "citation_recall": 0.8375
+      },
+      "abstention": {
+        "precision": 0.8,
+        "recall": 1.0,
+        "f1": 0.888888888888889
+      },
+      "latency": {
+        "p50_ms": 14550.575731500203,
+        "p95_ms": 23547.066458999892
+      },
+      "confidence_intervals": {
+        "recall_at_5": {
+          "low": 0.8625,
+          "high": 0.975
+        },
+        "mrr": {
+          "low": 0.9246875000000003,
+          "high": 1.0
+        },
+        "ndcg_at_5": {
+          "low": 0.8509517913885776,
+          "high": 0.9495438928639703
+        },
+        "citation_recall": {
+          "low": 0.725,
+          "high": 0.9375
+        },
+        "citation_precision": {
+          "low": 0.7647222222222221,
+          "high": 0.925925925925926
+        },
+        "faithfulness": {
+          "low": 0.8789145294522507,
+          "high": 0.9620383664701201
+        },
+        "answer_relevancy": {
+          "low": 0.7160397433726803,
+          "high": 0.785431161166353
+        },
+        "abstention_f1": {
+          "low": 0.758574091332712,
+          "high": 0.974390243902439
+        },
+        "latency_p50_ms": {
+          "low": 13680.715771999985,
+          "high": 15506.242292000024
+        },
+        "latency_p95_ms": {
+          "low": 18902.770237750017,
+          "high": 40098.64122850035
         }
       },
       "deterministic_generation_failures": []

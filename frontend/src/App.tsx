@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from "react"
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react"
 
 import { getEvalSummary } from "@/api/client"
 import type { QueryRequest } from "@/api/types"
@@ -6,7 +6,9 @@ import { ChatPanel } from "@/components/ChatPanel"
 import { EvidenceInspector } from "@/components/EvidenceInspector"
 import { MetricsView } from "@/components/MetricsView"
 import { useFinRAGQuery } from "@/hooks/useFinRAGQuery"
+import { ABSTENTION_LABELS } from "@/lib/queryState"
 import type { components } from "@/api/schema"
+import { formatRatio } from "@/lib/format"
 import { selectHeadlineMetrics } from "@/lib/headline"
 import type { HeadlineMetrics } from "@/lib/headline"
 import { NORMA_OPTIONS } from "@/lib/normas"
@@ -36,6 +38,12 @@ export default function App({ fetchImpl }: AppProps) {
   // La vista de métricas se monta la primera vez que se muestra y luego solo se oculta.
   const [metricsVisited, setMetricsVisited] = useState(false)
   const tabRefs = useRef<Record<TabId, HTMLButtonElement | null>>({ consulta: null, metricas: null })
+  const resultRegionRef = useRef<HTMLDivElement | null>(null)
+  const [announcement, setAnnouncement] = useState("")
+  const pendingAction = useRef(false)
+  const pendingLoadingScroll = useRef(false)
+  // Control que tenía el foco al enviar; se olvida si el usuario va después a otro sitio.
+  const sendOrigin = useRef<Element | null>(null)
   const lastRequest = useRef<QueryRequest | null>(null)
   const headlineTimer = useRef<number | null>(null)
   // Cada acción del usuario (consulta o ejemplo) incrementa la secuencia; una
@@ -52,6 +60,18 @@ export default function App({ fetchImpl }: AppProps) {
     recallAt5: null,
     abstentionF1: null,
   })
+
+  useEffect(() => {
+    const forgetOrigin = (event: Event) => {
+      if (!sendOrigin.current?.contains(event.target as Node)) sendOrigin.current = null
+    }
+    document.addEventListener("focusin", forgetOrigin)
+    document.addEventListener("pointerdown", forgetOrigin)
+    return () => {
+      document.removeEventListener("focusin", forgetOrigin)
+      document.removeEventListener("pointerdown", forgetOrigin)
+    }
+  }, [])
 
   useEffect(() => {
     let mounted = true
@@ -106,8 +126,36 @@ export default function App({ fetchImpl }: AppProps) {
     tabRefs.current[next]?.focus()
   }
 
+  useLayoutEffect(() => {
+    if (!pendingAction.current) return
+    if (state.kind === "idle") return
+    if (state.kind === "loading") {
+      // Solo la primera vez: los TICK de la carga no vuelven a desplazar.
+      if (!pendingLoadingScroll.current) return
+      pendingLoadingScroll.current = false
+      scrollResultIntoView(resultRegionRef.current)
+      return
+    }
+    pendingAction.current = false
+    pendingLoadingScroll.current = false
+    if (state.kind === "error" && state.error.kind === "rate_limited") {
+      keepFocusAfterRateLimit(sendOrigin.current, resultRegionRef.current)
+    }
+    scrollResultIntoView(resultRegionRef.current)
+    if (state.kind === "answered") {
+      const count = state.response.citations?.length ?? 0
+      setAnnouncement(`Respuesta lista con ${count} ${count === 1 ? "cita" : "citas"}`)
+    } else if (state.kind === "abstained") {
+      setAnnouncement(`Sin respuesta: ${ABSTENTION_LABELS[state.reason]}`)
+    }
+  }, [state])
+
   const sendQuery = (text: string) => {
     actionSeq.current += 1
+    pendingAction.current = true
+    pendingLoadingScroll.current = true
+    sendOrigin.current = document.activeElement
+    setAnnouncement("")
     cancelPendingHeadlineLoad()
     const request: QueryRequest = { query: text, filters: { normas }, mode }
     lastRequest.current = request
@@ -121,15 +169,23 @@ export default function App({ fetchImpl }: AppProps) {
       return
     }
     const request = lastRequest.current
-    if (request) submit(request.query, request.filters, request.mode)
+    if (request) {
+      actionSeq.current += 1
+      pendingAction.current = true
+      pendingLoadingScroll.current = true
+      setAnnouncement("")
+      submit(request.query, request.filters, request.mode)
+    }
   }
 
   const onExample = (example: ExamplePrompt) => {
     actionSeq.current += 1
     const seq = actionSeq.current
+    setAnnouncement("")
     void getRecordedResponse(example.id).then((recordedResponse) => {
       if (!mountedRef.current || seq !== actionSeq.current) return
       if (recordedResponse) {
+        pendingAction.current = true
         setSelectedCitationId(null)
         showRecorded(recordedResponse, RECORDED_AT)
       } else {
@@ -143,6 +199,13 @@ export default function App({ fetchImpl }: AppProps) {
   const citations = response?.citations ?? []
   const selectedCitation =
     citations.find((citation) => citation.citation_id === selectedCitationId) ?? citations[0] ?? null
+
+  // Solo la pulsación del usuario anuncia la cita; la selección automática no.
+  const selectCitation = (id: string) => {
+    setSelectedCitationId(id)
+    const citation = citations.find((item) => item.citation_id === id)
+    if (citation) setAnnouncement(`Cita seleccionada: ${citation.label}`)
+  }
 
   return (
     <div className="min-h-screen bg-[#f3f6f4] text-[#183238]">
@@ -181,10 +244,10 @@ export default function App({ fetchImpl }: AppProps) {
               `${NORMA_OPTIONS.length} normas oficiales`,
               headlineMetrics.recallAt5 === null
                 ? null
-                : `Recall@5 ${formatMetric(headlineMetrics.recallAt5)}`,
+                : `Recall@5 ${formatRatio(headlineMetrics.recallAt5)}`,
               headlineMetrics.abstentionF1 === null
                 ? null
-                : `Abstention F1 ${formatMetric(headlineMetrics.abstentionF1)}`,
+                : `Abstention F1 ${formatRatio(headlineMetrics.abstentionF1)}`,
               "cada cita verificada contra el texto recuperado",
             ]
               .filter((item): item is string => item !== null)
@@ -254,6 +317,7 @@ export default function App({ fetchImpl }: AppProps) {
             <span className="panel-index">01</span>
           </div>
           <ChatPanel
+            announcement={announcement}
             mode={mode}
             normas={normas}
             onModeChange={setMode}
@@ -263,9 +327,10 @@ export default function App({ fetchImpl }: AppProps) {
             onRetry={retry}
             onSend={sendQuery}
             query={query}
+            resultRef={resultRegionRef}
             state={state}
             selectedCitationId={selectedCitation?.citation_id ?? null}
-            onCitationSelect={setSelectedCitationId}
+            onCitationSelect={selectCitation}
             retryAt={retryAt}
           />
         </section>
@@ -274,7 +339,7 @@ export default function App({ fetchImpl }: AppProps) {
           <div className="panel-heading">
             <div>
               <p className="section-kicker">Fuente y recuperación</p>
-              <h2 className="panel-title" id="titulo-inspector" aria-live="polite">
+              <h2 className="panel-title" id="titulo-inspector">
                 Inspector de Evidencia
                 {selectedCitation && (
                   <span className="sr-only">. Cita seleccionada: {selectedCitation.label}</span>
@@ -325,9 +390,22 @@ export default function App({ fetchImpl }: AppProps) {
   )
 }
 
-function formatMetric(value: number): string {
-  return new Intl.NumberFormat("es-ES", {
-    minimumFractionDigits: 3,
-    maximumFractionDigits: 3,
-  }).format(value)
+// Un botón que pasa a disabled puede conservar el foco o soltarlo en body según el navegador.
+function keepFocusAfterRateLimit(origin: Element | null, region: HTMLElement | null): void {
+  const active = document.activeElement
+  const stayed = active?.matches(":disabled")
+  const dropped = active === document.body && origin?.matches(":disabled")
+  if (stayed || dropped) region?.focus({ preventScroll: true })
+}
+
+function scrollResultIntoView(element: HTMLElement | null): void {
+  if (!element || typeof element.scrollIntoView !== "function") return
+  const prefersReducedMotion =
+    typeof window !== "undefined" &&
+    typeof window.matchMedia === "function" &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches
+  element.scrollIntoView({
+    block: "nearest",
+    behavior: prefersReducedMotion ? "auto" : "smooth",
+  })
 }

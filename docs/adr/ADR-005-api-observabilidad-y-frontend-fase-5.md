@@ -35,7 +35,8 @@ en el borde OpenAPI y spans verificados en tests con un exportador en memoria.
 
 ### D4 · Latencia
 - El ajuste de top-k y `max_length` (que obliga a recalibrar τ en `calibration` y repetir `test`) queda
-  para la Fase 6, medido en HF Spaces. La Fase 5 solo añade el progreso por etapas en la UI.
+  para la Fase 6, medido en HF Spaces. La Fase 5 solo añade el progreso por etapas en la UI
+  (sustituido por un indicador único: ADR-002, revisión de la Fase 8).
 
 ## Alternativas descartadas
 - **Langfuse Free:** SaaS con cuenta y cuotas; dependencia externa innecesaria en un producto a 0 €.

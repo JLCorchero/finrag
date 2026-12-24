@@ -44,7 +44,8 @@ Asistente RAG de cumplimiento normativo bancario con citas verificables y absten
 - Con bge local en la misma máquina: p50 ≤ 25 s · p95 ≤ 35 s (ADR-004, revisiones Fases 4 y 6).
 - Despliegue: demo pública en vivo en un Space Docker de HF PRO (≤ 15 €/mes con tope duro) + sistema completo en
   local a 0 € con `docker compose` (ADR-006).
-- La UI muestra el progreso por etapa mientras espera (ADR-002, consecuencias).
+- La UI muestra un único indicador de espera con el tiempo transcurrido, sin simular etapas que la API no comunica
+  (ADR-002, revisión de la Fase 8).
 
 ## 7. Observabilidad (Fase 5)
 - Spans según las etapas ejecutadas: `stage.retrieval`, `stage.rerank` (solo `hybrid_rerank`),
@@ -61,6 +62,6 @@ Asistente RAG de cumplimiento normativo bancario con citas verificables y absten
 ## 9. Punteros
 - Contratos: `backend/src/finrag/contracts/`
 - Decisiones: `docs/adr/`
-- Plan de la fase en curso: `docs/phases/FASE_7_PLAN_TICKETS.md`
+- Plan de la fase en curso: `docs/phases/FASE_8_PLAN_TICKETS.md`
 - Métricas: `eval/reports/ABLATION.md` (generado desde `eval/config/ablation_manifest.yaml`)
 - Estado vivo y hallazgos abiertos: `MEMORY.md`

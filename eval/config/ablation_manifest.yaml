@@ -1,5 +1,7 @@
 # Manifiesto del ablation de la Fase 4 (split test, 56 casos, golden_v1).
 # Genera eval/reports/ABLATION.md con `make ablation`. Solo informes FINAL de eval/reports/.
+# «Configuración servida» es una clave lógica (cifras clave de la UI y tests de la demo): una sola fila por nivel y
+# sin cambiar el texto.
 filas:
   - {nivel: A, fila: A1, etiqueta: "Dense solo (bge-m3)", run_id: test_dense_max_20261203T201347Z_687106, nota: "Sin gate τ: nunca se abstiene, por eso Abstention F1 = 0"}
   - {nivel: A, fila: A2, etiqueta: "Híbrido dense+sparse RRF", run_id: test_hybrid_max_20261203T201440Z_920565, nota: "Sin gate τ: nunca se abstiene, por eso Abstention F1 = 0"}
@@ -11,9 +13,11 @@ filas:
   - {nivel: B, fila: B1, etiqueta: "Dense solo", run_id: test_dense_max_20261205T150030Z_24af7f, nota: "Sin reranker ni gate τ"}
   - {nivel: B, fila: B2, etiqueta: "Híbrido RRF", run_id: test_hybrid_max_20261206T202138Z_a7dfd4, nota: "Sin reranker ni gate τ"}
   - {nivel: B, fila: B3, etiqueta: "Híbrido + MiniLM fp32", run_id: test_hybrid_rerank_max_20261203T221515Z_84690d, nota: "P50 dominado por la caché del LLM"}
-  - {nivel: B, fila: B4, etiqueta: "Híbrido + bge onnx-int8 (por defecto)", run_id: test_hybrid_rerank_max_20261204T065709Z_1614ae, nota: "Configuración local por defecto (0 €)"}
+  - {nivel: B, fila: B4, etiqueta: "Híbrido + bge onnx-int8", run_id: test_hybrid_rerank_max_20261204T065709Z_1614ae, nota: "Prompt v1 (hasta la Fase 7)"}
   - {nivel: B, fila: B5, etiqueta: "Híbrido + bge fp32", run_id: test_hybrid_rerank_max_20261205T135515Z_a9c427, nota: "Citation Recall igual a int8: se confirma int8 (ADR-004)"}
-  - {nivel: B, fila: B6, etiqueta: "Híbrido + Cohere rerank-5-fast (OpenRouter)", run_id: test_hybrid_rerank_max_20261221T135211Z_838555, nota: "Configuración servida"}
+  - {nivel: B, fila: B6, etiqueta: "Híbrido + Cohere rerank-5-fast (OpenRouter)", run_id: test_hybrid_rerank_max_20261221T135211Z_838555, nota: "Prompt v1 (hasta la Fase 7)"}
+  - {nivel: B, fila: B7, etiqueta: "Híbrido + Cohere rerank-5-fast (OpenRouter), prompt v2", run_id: test_hybrid_rerank_max_20261223T072902Z_032883, nota: "Configuración servida"}
+  - {nivel: B, fila: B8, etiqueta: "Híbrido + bge onnx-int8 (por defecto), prompt v2", run_id: test_hybrid_rerank_max_20261224T001747Z_11d36a, nota: "Configuración local por defecto (0 €)"}
 notas:
   - "Split `test` de golden_v1 (56 casos); τ calibrado por reranker y backend solo en `calibration` (24 casos) y congelado en `eval/config/tau.json`. Ningún hiperparámetro se eligió mirando `test`."
   - "Recuperación determinista desde T4.8a (desempate de RRF en Python por (-rrf_score, min_branch_rank, chunk_id); hilos de torch fijos): dos pasadas de A3 dan 0 diferencias."
@@ -25,3 +29,5 @@ notas:
   - "Los informes de antes de T4.8d no registran `git_sha` (el contenedor no tenía git). Commits de referencia: nivel A en b68dc97, B3 en be9dbc1 y B4 en 3a9c1d4."
   - "Los informes anteriores a la Fase 7 no registran el backend del reranker (`reranker_backend`). A4/B4 (onnx-int8) y A5/B5 (fp32, transformers) se distinguen por la etiqueta y por el τ propio de cada backend en `eval/config/tau.json`. A7/B6 ya lo registran (`openrouter`)."
   - "Reranker remoto (ADR-007, Fase 7): dos pasadas de A7 (repetición: test_hybrid_rerank_max_20261221T124205Z_966424) dan el mismo top-5 y la misma decisión del gate en los 56 casos; la puntuación máxima varía como mucho 1,3e-7. No es reproducible bit a bit: depende de un proveedor externo."
+  - "Prompt (Fase 8, ADR-003): B1–B6 usan `v1`; B7 y B8 usan `v2`, que obliga a responder en español. B7 se compara con B6 y B8 con B4: solo cambia el prompt. Las latencias no son comparables: en B7 y B8 el LLM respondió desde la caché. El nivel A no depende del LLM."
+  - "MN-022 en la demo con v2 se pidió en tres pasadas: 429 por cuota (20261223T070600Z_354173, no final); dos respuestas con JSON no válido, que cuentan como abstención incorrecta (test_hybrid_rerank_max_20261223T071206Z_2a77ac, sin juez: Citation Precision 0,861, Citation Recall 0,838, Abstention F1 0,865); y respuesta válida en B7. Los umbrales se cumplen también con la peor pasada."

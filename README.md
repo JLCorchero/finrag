@@ -62,8 +62,10 @@ Split `test` del dataset dorado (56 casos de 80: lookup exacto, cruce multi-norm
 | Dense solo | 0,872 | 0,775 | 0,945 | 0,821 |
 | Híbrido RRF | 0,887 | 0,800 | 0,921 | 0,889 |
 | Híbrido + MiniLM | 0,827 | 0,663 | 0,955 | 0,762 |
-| Híbrido + bge ONNX INT8 (local, 0 €) | 0,847 | 0,825 | 0,907 | 0,865 |
-| **Híbrido + Cohere rerank-5-fast (demo)** | **0,849** | **0,838** | **0,912** | **0,914** |
+| Híbrido + bge ONNX INT8 (local, 0 €) | 0,851 | 0,838 | 0,923 | 0,889 |
+| **Híbrido + Cohere rerank-5-fast (demo)** | **0,851** | **0,850** | **0,926** | **0,889** |
+
+Las dos últimas filas usan el prompt vigente (v2, que obliga a responder en español); las tres primeras, el anterior (v1).
 
 - **Impacto del reranker:** `bge-reranker` mejora mucho la recuperación (+5 pp de Recall@5 y +14 pp de MRR sobre el híbrido) sin perder Citation Recall, al contrario que MiniLM. El reranker remoto de la demo cumple los umbrales fijados antes de ver `test`; su ventaja sobre bge no es concluyente. Con unos 20 casos de abstención, 1 caso mueve ~3 pp de Abstention F1, así que las diferencias pequeñas entre filas no son significativas.
 - **Latencia de la demo:** p50 2,3 s y p95 3,6 s en un HF Space `cpu-basic` (2 vCPU, 56 consultas de `test` en serie; [informe](eval/reports/latency_space_rerank-5-fast_20261222.json)), dentro del SLO (p50 ≤ 5 s, p95 ≤ 10 s). Con bge en CPU, la precarga de modelos y el ajuste de hilos ya la habían bajado de [21,9 s](eval/reports/latency_space_bge-int8_k10_20261207.json) a [10,0 s](eval/reports/latency_space_bge-int8_paso0_20261221.json) de p50.
