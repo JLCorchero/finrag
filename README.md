@@ -24,7 +24,7 @@ flowchart LR
     Q[Pregunta] --> E[bge-m3<br/>dense + sparse]
     E --> S[Qdrant<br/>búsqueda híbrida RRF<br/>top-10]
     S --> R[Reranker<br/>local: bge-reranker-v2-m3 INT8<br/>demo: Cohere rerank-5-fast]
-    R --> G1{max score ≥ τ?}
+    R --> G1{¿relevancia máxima ≥ τ?}
     G1 -- no --> A1[No lo sé<br/>sin llamar al LLM]
     G1 -- sí --> L[LLM temperature 0<br/>JSON estricto: claims + citation_ids]
     L --> V{Verificador<br/>determinista}

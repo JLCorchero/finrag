@@ -149,7 +149,7 @@ export function ChatPanel({
             maxLength={2000}
             onChange={(event) => onQueryChange(event.target.value)}
             onKeyDown={handleKeyDown}
-            placeholder="Formula una pregunta sobre las normas del corpus…"
+            placeholder="Formula una pregunta sobre las normas incluidas…"
             rows={2}
             value={query}
           />
