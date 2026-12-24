@@ -90,7 +90,7 @@ describe("primera impresión de la demo grabada", () => {
     fireEvent.change(textarea, { target: { value: "consulta que activa el límite" } })
     fireEvent.click(screen.getByRole("button", { name: "Consultar" }))
     expect(await screen.findByText(/Has alcanzado el límite de consultas/)).toBeTruthy()
-    fireEvent.click(screen.getByRole("button", { name: "DORA · TLPT" }))
+    fireEvent.click(screen.getByRole("button", { name: "DORA · Pruebas de penetración" }))
 
     expect(await screen.findByRole("article", { name: "Cita seleccionada" })).toBeTruthy()
     expect(screen.getByRole("article", { name: "Cita seleccionada" }).querySelector("blockquote")?.textContent).toContain(
@@ -115,7 +115,7 @@ describe("primera impresión de la demo grabada", () => {
     await waitFor(() => expect(queryCallCount(fetchImpl)).toBe(1))
     const call = fetchImpl.mock.calls.find(([input]) => String(input) === "/api/query")
     expect(JSON.parse(String(call?.[1]?.body)).query).toBe(doraRecording.query)
-    expect(await screen.findByRole("heading", { name: "Respuesta respaldada" })).toBeTruthy()
+    expect(await screen.findByRole("heading", { name: "Respuesta con citas comprobadas" })).toBeTruthy()
     expect(screen.queryByText(/Respuesta grabada del sistema real/)).toBeNull()
     fireEvent.click(screen.getByText("Ver detalle por fragmento"))
     expect(screen.getByLabelText("Latencia de recuperación")).toBeTruthy()
@@ -138,7 +138,7 @@ describe("primera impresión de la demo grabada", () => {
     render(<App fetchImpl={fetchImpl} />)
     await waitFor(() => expect(getRecordedResponseMock).toHaveBeenCalledTimes(1))
 
-    fireEvent.click(screen.getByRole("button", { name: "DORA · TLPT" }))
+    fireEvent.click(screen.getByRole("button", { name: "DORA · Pruebas de penetración" }))
     await waitFor(() => expect(getRecordedResponseMock).toHaveBeenCalledTimes(2))
     fireEvent.change(screen.getByRole("textbox", { name: "¿Qué necesitas comprobar?" }), {
       target: { value: "consulta en vivo posterior" },
@@ -175,7 +175,7 @@ describe("primera impresión de la demo grabada", () => {
     await waitFor(() => expect(queryCallCount(fetchImpl)).toBe(1))
     const liveCall = fetchImpl.mock.calls.find(([input]) => String(input) === "/api/query")
     expect(JSON.parse(String(liveCall?.[1]?.body)).query).toBe(doraRecording.query)
-    expect(await screen.findByRole("heading", { name: "Respuesta respaldada" })).toBeTruthy()
+    expect(await screen.findByRole("heading", { name: "Respuesta con citas comprobadas" })).toBeTruthy()
     expect(screen.queryByText(/Respuesta grabada del sistema real/)).toBeNull()
   })
 })

@@ -57,7 +57,7 @@ describe("esqueleto de la respuesta (T8.6b)", () => {
     expect(shape?.querySelector("a, button, input, select, textarea, [tabindex]")).toBeNull()
 
     const status = within(screen.getByRole("status"))
-    expect(status.getByText("Buscando y verificando la respuesta…")).toBeTruthy()
+    expect(status.getByText("Buscando artículos y comprobando las citas…")).toBeTruthy()
     expect(status.getByText("2 s")).toBeTruthy()
   })
 

@@ -60,12 +60,12 @@ async function renderView(rows: AblationRow[] = demoRows) {
     async () => ({ ok: true, status: 200, json: async () => rows }) as Response,
   )
   const view = render(<MetricsView fetchImpl={fetchImpl} />)
-  await screen.findByRole("table", { name: `Nivel ${rows[0]!.nivel}` })
+  await screen.findByRole("table", { name: new RegExp(`^Nivel ${rows[0]!.nivel}:`) })
   return view
 }
 
 function table(nivel: "A" | "B") {
-  return screen.getByRole("table", { name: `Nivel ${nivel}` })
+  return screen.getByRole("table", { name: new RegExp(`^Nivel ${nivel}:`) })
 }
 
 function metricHeaders(nivel: "A" | "B"): string[] {
